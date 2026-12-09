@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN" data-series="m">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08080a" />
+    <title>预约试驾 · BMW 系列体验馆</title>
+    <meta
+      name="description"
+      content="预约宝马试驾：填写手机号与邮箱、选择车型与到店时间，系统即时校验并生成预约编号。"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23f2f2f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23111' stroke-width='3'/%3E%3Cpath d='M32 11a21 21 0 0 1 21 21H32z' fill='%231c69d4'/%3E%3Cpath d='M32 53a21 21 0 0 1-21-21h21z' fill='%231c69d4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="boot" id="boot" aria-hidden="true"><div class="boot-logo">BMW</div></div>
+    <div data-nav></div>
+
+    <main>
+      <header class="page-head">
+        <div class="bg-code" aria-hidden="true">TEST<br />DRIVE</div>
+        <div class="wrap">
+          <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+          <p class="eyebrow">Booking · 预约试驾</p>
+          <h1>坐进去，才算数</h1>
+          <p class="lead">
+            网页能给你看车，但给不了你握着方向盘那一刻的诚实。填写手机号与邮箱，我们会在 24 小时内与你确认到店时间。
+          </p>
+        </div>
+      </header>
+
+      <section class="section" style="padding-top: 10px">
+        <div class="wrap split" style="grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); align-items: start">
+          <form class="form form-card" id="booking" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="fName">称呼 <span class="req">*</span></label>
+                <input id="fName" name="name" type="text" autocomplete="name" placeholder="怎么称呼您" required />
+                <p class="err" data-for="fName"></p>
+              </div>
+              <div class="field">
+                <label for="fPhone">手机号 <span class="req">*</span></label>
+                <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="11 位中国大陆手机号" required />
+                <p class="err" data-for="fPhone"></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="fEmail">邮箱 <span class="req">*</span></label>
+              <input id="fEmail" name="email" type="email" autocomplete="email" placeholder="用于接收电子确认函，例如 name@example.com" required />
+              <p class="hint">确认函里会包含到店指引入口、试驾须知与可改约链接。</p>
+              <p class="err" data-for="fEmail"></p>
+            </div>
+
+            <p class="fieldset-title">意向车型</p>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="fSeries">系列</label>
+                <select id="fSeries" name="series"></select>
+                <p class="err" data-for="fSeries"></p>
+              </div>
+              <div class="field">
+                <label for="fModel">车型</label>
+                <select id="fModel" name="model"></select>
+                <p class="err" data-for="fModel"></p>
+              </div>
+            </div>
+
+            <p class="fieldset-title">到店安排</p>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="fCity">城市</label>
+                <select id="fCity" name="city"></select>
+                <p class="err" data-for="fCity"></p>
+              </div>
+              <div class="field">
+                <label for="fDealer">门店</label>
+                <select id="fDealer" name="dealer"></select>
+                <p class="err" data-for="fDealer"></p>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="fDate">到店日期</label>
+                <input id="fDate" name="date" type="date" required />
+                <p class="err" data-for="fDate"></p>
+              </div>
+              <div class="field">
+                <label for="fSlot">时间段</label>
+                <select id="fSlot" name="slot"></select>
+                <p class="err" data-for="fSlot"></p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>试驾方案</label>
+              <div class="radio-group" id="fPlan" role="radiogroup" aria-label="试驾方案">
+                <label class="radio"><input type="radio" name="plan" value="standard" checked /><span>标准 45 分钟</span></label>
+                <label class="radio"><input type="radio" name="plan" value="extended" /><span>城市环线 2 小时</span></label>
+                <label class="radio"><input type="radio" name="plan" value="track" /><span>赛道体验日</span></label>
+              </div>
+              <p class="hint" id="planHint">到店后由顾问讲解车辆并陪同试驾，全程约 45 分钟。</p>
+            </div>
+
+            <div class="field">
+              <label for="fCert">驾驶证状态</label>
+              <select id="fCert">
+                <option value="valid">持有效驾照，且满一年</option>
+                <option value="newless">驾照未满一年</option>
+                <option value="none">暂无驾照，仅静态品鉴</option>
+              </select>
+              <p class="err" data-for="fCert"></p>
+            </div>
+
+            <div class="field">
+              <label for="fNote">备注（选填）</label>
+              <textarea id="fNote" maxlength="200" placeholder="例如：想重点体验后排舒适性 / 希望顺带看金融方案"></textarea>
+              <p class="hint"><span id="noteCount">0</span>/200</p>
+            </div>
+
+            <label class="agree">
+              <input id="fAgree" type="checkbox" />
+              <span>我同意门店通过手机号与邮箱与我联系；我已阅读隐私说明（本页为演示，数据不会上传）。</span>
+            </label>
+            <p class="err" data-for="fAgree"></p>
+
+            <button class="btn btn-primary btn-block" type="submit" id="submitBtn">提交预约</button>
+            <div class="form-result" id="formResult" aria-live="polite"></div>
+          </form>
+
+          <aside style="display: grid; gap: 16px; align-content: start">
+            <div class="cfg-stage" style="min-height: 0; padding: 12px">
+              <span class="cfg-badge" id="previewBadge">试驾车型</span>
+              <div class="cfg-car" id="previewCar"></div>
+            </div>
+
+            <div class="points" id="stepsMini"></div>
+
+            <div class="form-card" style="font-size: 13.5px; color: var(--muted); line-height: 1.8">
+              <h4 style="color: var(--text); font-size: 14px; margin-bottom: 8px">准备事项</h4>
+              <ul style="margin: 0; padding-left: 18px; display: grid; gap: 6px">
+                <li>本人有效驾驶证（C1 及以上，满一年）</li>
+                <li>提前 10 分钟到店签到</li>
+                <li>试驾全程约 45 分钟，建议穿着舒适</li>
+                <li>如需改约，请至少提前 4 小时联系门店</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <div data-footer></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/pages/booking.js"></script>
+  </body>
+</html>

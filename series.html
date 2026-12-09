@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN" data-series="classic">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <title>全部系列 · BMW 系列体验馆</title>
+    <meta
+      name="description"
+      content="宝马六大系列一览：M Power、i 纯电、X SAV、3/5/7 系、Z 敞篷、Alpina。每个系列都有独立主题与车型介绍。"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23f2f2f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23111' stroke-width='3'/%3E%3Cpath d='M32 11a21 21 0 0 1 21 21H32z' fill='%231c69d4'/%3E%3Cpath d='M32 53a21 21 0 0 1-21-21h21z' fill='%231c69d4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="boot" id="boot" aria-hidden="true"><div class="boot-logo">BMW</div></div>
+    <div data-nav></div>
+
+    <main>
+      <header class="page-head">
+        <div class="bg-code" aria-hidden="true">ALL</div>
+        <div class="wrap">
+          <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+          <p class="eyebrow">Series · 系列总览</p>
+          <h1>六个系列，六种性格</h1>
+          <p class="lead">
+            宝马的产品线像一套完整的语言：M 说的是态度，i 说的是未来，X 说的是远方，3/5/7 说的是秩序，Z 说的是自由，Alpina 说的是时间。点进任意系列，整站配色都会跟着改变。
+          </p>
+        </div>
+      </header>
+
+      <section class="section" style="padding-top: 20px">
+        <div class="wrap">
+          <div class="series-grid" id="seriesGrid"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Compare · 怎么选</p>
+            <h2 class="section-title">不知道该从哪开始？</h2>
+            <p class="section-desc">按你的使用场景挑一个系列，再进详情页看具体车型。</p>
+          </div>
+          <div class="points" id="chooser" style="margin-top: 26px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">All Models · 全部车型</p>
+            <h2 class="section-title">一页看完全系</h2>
+            <p class="section-desc">共 <span id="totalModels">0</span> 款车型，点击车型名可进入所属系列。</p>
+          </div>
+          <div class="wrap" style="padding: 0; margin-top: 26px; overflow-x: auto">
+            <table class="spec-table" id="allModels"></table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-footer></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/pages/series.js"></script>
+  </body>
+</html>

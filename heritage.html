@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN" data-series="classic">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f1e8" />
+    <title>品牌历史 · BMW 系列体验馆</title>
+    <meta
+      name="description"
+      content="宝马一百年时间线：从 1916 年的航空发动机，到 2025 年的 Neue Klasse 量产车型。"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23f2f2f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23111' stroke-width='3'/%3E%3Cpath d='M32 11a21 21 0 0 1 21 21H32z' fill='%231c69d4'/%3E%3Cpath d='M32 53a21 21 0 0 1-21-21h21z' fill='%231c69d4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="boot" id="boot" aria-hidden="true"><div class="boot-logo">BMW</div></div>
+    <div data-nav></div>
+
+    <main>
+      <header class="page-head">
+        <div class="bg-code" aria-hidden="true">1916</div>
+        <div class="wrap">
+          <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+          <p class="eyebrow">Heritage · 品牌历史</p>
+          <h1>一百年的方向盘</h1>
+          <p class="lead">
+            宝马的第一个产品不是汽车，而是飞机发动机。它经历过战后的禁令、几乎破产的岁月，也在九十多年里把“驾驶乐趣”写进了品牌的骨子里。
+          </p>
+        </div>
+      </header>
+
+      <section class="section" style="padding-top: 10px">
+        <div class="wrap">
+          <div class="split" style="grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start">
+            <div class="section-head left" style="padding: 0; position: sticky; top: 100px">
+              <p class="eyebrow">Timeline · 时间线</p>
+              <h2 class="section-title">九个关键节点</h2>
+              <p class="section-desc">每一段都改变了宝马后来的样子。</p>
+              <div class="stats" style="margin-top: 26px; grid-template-columns: 1fr 1fr">
+                <div class="stat"><b>1916</b><span>品牌创立</span></div>
+                <div class="stat"><b data-years-since="1916">—</b><span>年历史</span></div>
+                <div class="stat"><b>1933</b><span>双肾诞生</span></div>
+                <div class="stat"><b>6</b><span>个系列</span></div>
+              </div>
+            </div>
+            <ol class="timeline" id="timeline" style="margin: 0"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Design DNA · 设计基因</p>
+            <h2 class="section-title">从 303 到今天</h2>
+            <p class="section-desc">几个元素穿越了九十多年，成为宝马无法被误认的原因。</p>
+          </div>
+          <div class="traits" id="dna" style="margin-top: 28px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Milestones · 代表车型</p>
+            <h2 class="section-title">这些车定义了时代</h2>
+          </div>
+          <div class="model-grid" id="milestones" style="margin-top: 28px"></div>
+        </div>
+      </section>
+
+      <section class="section tight" style="padding-bottom: 90px">
+        <div class="wrap">
+          <div class="cfg-stage" style="padding: 36px; display: grid; gap: 18px; justify-items: start">
+            <p class="eyebrow" style="margin: 0">Next · 下一页</p>
+            <h2 class="section-title" style="margin: 0">历史是过去，配置是你的</h2>
+            <p style="margin: 0; color: var(--muted); max-width: 560px">
+              挑一个系列，看看它今天的样子；或者直接预约一次试驾，把方向盘握在手里。
+            </p>
+            <div class="hero-actions" style="margin-top: 6px">
+              <a class="btn btn-primary" href="series.html">浏览系列</a>
+              <a class="btn btn-ghost" href="booking.html">预约试驾</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div data-footer></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/pages/heritage.js"></script>
+  </body>
+</html>

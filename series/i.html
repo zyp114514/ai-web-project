@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN" data-series="i">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="宝马 i 系列：i3、i4、iX、i7，纯电与数字座舱。" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#041015" />
+    <title>i 系列 · BMW 系列体验馆</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23f2f2f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23111' stroke-width='3'/%3E%3Cpath d='M32 11a21 21 0 0 1 21 21H32z' fill='%231c69d4'/%3E%3Cpath d='M32 53a21 21 0 0 1-21-21h21z' fill='%231c69d4'/%3E%3C/svg%3E" />
+  </head>
+  <body data-series-page="i">
+    <div class="boot" id="boot" aria-hidden="true"><div class="boot-logo">BMW</div></div>
+    <div data-nav></div>
+
+    <main>
+      <header class="page-head" id="pageHead"></header>
+
+      <section style="padding: 0 0 40px">
+        <div class="wrap">
+          <div class="cfg-stage" style="min-height: 0; padding: 10px 10px 20px">
+            <div class="cfg-car" id="seriesHeroCar"></div>
+            <div class="cfg-stage-foot" id="heroMeta"></div>
+          </div>
+          <div class="stats" id="stats" style="margin-top: 18px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap split">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Design · 设计语言</p>
+            <h2 class="section-title" id="designTitle"></h2>
+          </div>
+          <div class="prose">
+            <p id="designText"></p>
+            <div class="points" id="designPoints" style="margin-top: 22px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Models · 车型</p>
+            <h2 class="section-title">这个系列的每一台</h2>
+          </div>
+          <div id="modelList" style="margin-top: 28px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Signature · 系列签名</p>
+            <h2 class="section-title">三个技术关键词</h2>
+          </div>
+          <div class="traits" id="traits" style="margin-top: 28px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap split">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Colour · 色彩</p>
+            <h2 class="section-title">这一系为什么是这个颜色</h2>
+            <p class="prose" id="paletteNote" style="color: var(--muted); font-size: 15px; line-height: 1.85; margin-top: 16px"></p>
+          </div>
+          <div class="points" id="paletteSwatches"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="switcher" id="switcher" style="margin-top: 0"></div>
+        </div>
+      </section>
+
+      <section class="section tight" style="padding-bottom: 90px">
+        <div class="wrap" id="pager"></div>
+      </section>
+    </main>
+
+    <div data-footer></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/pages/series-detail.js"></script>
+  </body>
+</html>

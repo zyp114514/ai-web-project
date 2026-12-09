@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN" data-series="x">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#140f0b" />
+    <title>到店与常见问题 · BMW 系列体验馆</title>
+    <meta
+      name="description"
+      content="查找宝马体验中心与城市展厅，了解试驾预约、驾照要求、服务与常见问题。"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23111'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23f2f2f0'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23111' stroke-width='3'/%3E%3Cpath d='M32 11a21 21 0 0 1 21 21H32z' fill='%231c69d4'/%3E%3Cpath d='M32 53a21 21 0 0 1-21-21h21z' fill='%231c69d4'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="boot" id="boot" aria-hidden="true"><div class="boot-logo">BMW</div></div>
+    <div data-nav></div>
+
+    <main>
+      <header class="page-head">
+        <div class="bg-code" aria-hidden="true">STORE</div>
+        <div class="wrap">
+          <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+          <p class="eyebrow">Visit · 到店</p>
+          <h1>门店与常见问题</h1>
+          <p class="lead">
+            全国 <span id="cityCount">0</span> 个城市、<span id="storeCount">0</span> 家体验中心。选一个城市看看，或者先读一读大家问得最多的问题。
+          </p>
+        </div>
+      </header>
+
+      <section class="section" style="padding-top: 10px">
+        <div class="wrap">
+          <div class="city-chips" id="cityChips"></div>
+          <div class="store-grid" id="storeGrid" style="margin-top: 24px"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap split" style="grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); align-items: start">
+          <div class="section-head left" style="padding: 0; position: sticky; top: 100px">
+            <p class="eyebrow">FAQ · 常见问题</p>
+            <h2 class="section-title">你可能想问的</h2>
+            <p class="section-desc">没找到答案？直接去预约页，门店顾问会一并回复。</p>
+            <a class="btn btn-ghost btn-sm" href="booking.html" style="margin-top: 20px">去预约</a>
+          </div>
+          <div class="faq" id="faq"></div>
+        </div>
+      </section>
+
+      <section class="section tight">
+        <div class="wrap">
+          <div class="section-head left" style="padding: 0">
+            <p class="eyebrow">Service · 服务说明</p>
+            <h2 class="section-title">到店之后会发生什么</h2>
+          </div>
+          <div class="steps" id="serviceSteps" style="margin-top: 28px"></div>
+        </div>
+      </section>
+    </main>
+
+    <div data-footer></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/src/pages/dealers.js"></script>
+  </body>
+</html>

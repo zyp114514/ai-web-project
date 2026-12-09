@@ -1,0 +1,18 @@
+{
+  "name": "bmw-series-showroom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "宝马各系列汽车主题网站 —— Vite 多页面，构建为无需 Node.js 运行的纯静态站点",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "images": "node scripts/gen-images.mjs",
+    "images:dry": "node scripts/gen-images.mjs --dry-run",
+    "gen:series": "node scripts/gen-series.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
