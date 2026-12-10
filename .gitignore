@@ -3,5 +3,4 @@ node_modules/
 .drafts/
 dist/
 comfy-output/
-.env
 .DS_Store

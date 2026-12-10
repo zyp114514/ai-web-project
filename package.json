@@ -8,8 +8,6 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "images": "node scripts/gen-images.mjs",
-    "images:dry": "node scripts/gen-images.mjs --dry-run",
     "gen:series": "node scripts/gen-series.mjs",
     "check:links": "node scripts/check-links.mjs"
   },

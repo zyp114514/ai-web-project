@@ -7,7 +7,7 @@
  *   m__M3.jpg        → M 系列的 M3
  *   m__hero.jpg      → M 系列主视觉
  *
- * 由 scripts/gen-images.mjs 生成。构建时 Vite 会把这些图打包成带 hash 的资源；
+ * 由 scripts/comfy-gen.ps1 生成，或手工放置。构建时 Vite 会把这些图打包成带 hash 的资源；
  * 如果目录为空或还没有生成任何图，这里就是空表，页面会自动回退到 SVG 车模。
  */
 
