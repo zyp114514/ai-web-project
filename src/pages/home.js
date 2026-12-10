@@ -2,6 +2,7 @@ import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $ } from '../shared.js';
 import { applyTheme, mountVisual, mountComposite, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
 import { mountChrome, seriesHref, urlWithParams } from '../layout.js';
+import { pictureFor } from '../pictures.js';
 import { TECH, BUYING_STEPS } from '../site.js';
 
 const state = {
@@ -12,34 +13,155 @@ const state = {
 
 const cur = () => getSeries(state.seriesId);
 
-/* ---------- 主视觉 ---------- */
+/* ---------- 主视觉：按系列切换的文案 ---------- */
 
-function renderHero(series) {
+function renderHeroText(series) {
   $('#heroKicker').textContent = series.hero.kicker;
   $('#heroCn').textContent = series.cn;
   $('#heroName').textContent = series.name;
   $('#heroTagline').textContent = series.tagline;
   $('#heroCaption').textContent = series.hero.caption;
   $('#heroCode').textContent = series.code;
+  // 「3·5·7」这类较长的代号需要缩小水印字号，避免压到文案
+  $('#heroCode').dataset.long = String(series.code.length > 2);
 
   const detail = $('#heroDetail');
-  detail.href = seriesHref(series.id, `series/${series.page}`);
+  if (detail) detail.href = seriesHref(series.id, `series/${series.page}`);
 
   const hero = $('#hero');
   hero.classList.remove('is-enter');
   void hero.offsetWidth;
   hero.classList.add('is-enter');
+}
 
-  const model = series.models[Math.min(1, series.models.length - 1)];
-  const el = mountVisual($('#heroCar'), series, model, {}, 'hero');
-  if (el) el.classList.add('car-enter');
+/* ---------- 主视觉右侧：车型 Coverflow ---------- */
 
-  $('#heroLegend').innerHTML = series.models
-    .map(
-      (m) =>
-        `<a class="legend-pill${m.key === model.key ? ' is-on' : ''}" href="${seriesHref(series.id, `series/${series.page}`)}#${m.key}">${m.key}</a>`
-    )
-    .join('');
+let cfIndex = 0;
+let cfCount = 0;
+let cfTimer = null;
+let cfPaused = false;
+
+/** 每张卡片按与当前索引的距离计算位移、缩放与旋转，形成 Coverflow */
+function layoutCoverflow() {
+  const slides = [...document.querySelectorAll('#coverflow .cf-slide')];
+  slides.forEach((el, i) => {
+    const d = i - cfIndex;
+    const ad = Math.abs(d);
+    const clamped = Math.max(-2, Math.min(2, d));
+
+    const x = clamped * 28;                      // 水平位移（百分比）
+    const scale = 1 - Math.min(ad, 2) * 0.17;    // 越远越小
+    const rotY = clamped * -28;                  // 侧向卡片向内旋转
+    const opacity = ad > 2 ? 0 : 1 - ad * 0.28;
+
+    el.style.transform = `translate(-50%, -50%) translateX(${x}%) scale(${scale}) rotateY(${rotY}deg)`;
+    el.style.opacity = String(opacity);
+    // 当前卡片必须压在最上层；两侧按距离递减，避免旋转后的边缘互相穿插
+    el.style.zIndex = String(ad === 0 ? 30 : ad === 1 ? 20 : 10);
+    el.style.pointerEvents = ad > 2 ? 'none' : '';
+    el.classList.toggle('is-active', d === 0);
+    el.setAttribute('aria-hidden', String(d !== 0));
+  });
+
+  document.querySelectorAll('#cfDots .cf-dot').forEach((b, i) => {
+    const on = i === cfIndex;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+}
+
+function goTo(index) {
+  if (!cfCount) return;
+  cfIndex = (index + cfCount) % cfCount;
+  layoutCoverflow();
+}
+
+function startAuto() {
+  stopAuto();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cfTimer = setInterval(() => {
+    if (!cfPaused && !document.hidden) goTo(cfIndex + 1);
+  }, 4200);
+}
+
+function stopAuto() {
+  if (cfTimer) clearInterval(cfTimer);
+  cfTimer = null;
+}
+
+/** 按当前系列重建卡片流：同系列的每款车型各一张 */
+function renderCoverflow(series) {
+  const wrap = $('#coverflow');
+  const dots = $('#cfDots');
+  if (!wrap) return;
+
+  cfIndex = 0;
+  cfCount = series.models.length;
+
+  wrap.replaceChildren(
+    ...series.models.map((m, i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'cf-slide';
+      fig.dataset.index = String(i);
+
+      const url = pictureFor(series.id, m.key);
+      fig.innerHTML = `
+        <div class="cf-shot">${
+          url ? `<img src="${url}" alt="${series.cn} ${m.name}" loading="lazy" decoding="async">` : '<div class="img-placeholder">暂无图片</div>'
+        }</div>
+        <figcaption><b>${m.name}</b><span>${m.spec}</span></figcaption>`;
+
+      fig.addEventListener('click', () => {
+        if (i === cfIndex) {
+          location.href = `${seriesHref(series.id, `series/${series.page}`)}#${m.key}`;
+        } else {
+          goTo(i);
+        }
+      });
+      return fig;
+    })
+  );
+
+  dots.replaceChildren(
+    ...series.models.map((m, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cf-dot';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-label', `切换到 ${m.name}`);
+      b.addEventListener('click', () => {
+        goTo(i);
+        startAuto();
+      });
+      return b;
+    })
+  );
+
+  layoutCoverflow();
+  startAuto();
+}
+
+function initCoverflowControls() {
+  $('#cfPrev')?.addEventListener('click', () => {
+    goTo(cfIndex - 1);
+    startAuto();
+  });
+  $('#cfNext')?.addEventListener('click', () => {
+    goTo(cfIndex + 1);
+    startAuto();
+  });
+
+  const stage = $('#heroStage');
+  stage?.addEventListener('mouseenter', () => (cfPaused = true));
+  stage?.addEventListener('mouseleave', () => (cfPaused = false));
+  stage?.addEventListener('focusin', () => (cfPaused = true));
+  stage?.addEventListener('focusout', () => (cfPaused = false));
+
+  // 页面不可见时停止轮播，回来再启动
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAuto();
+    else startAuto();
+  });
 }
 
 /* ---------- 切换器 ---------- */
@@ -90,7 +212,8 @@ function select(id) {
 
   applyTheme(series);
   syncSwitcher();
-  renderHero(series);
+  renderHeroText(series);
+  renderCoverflow(series);
   renderCfgPreview(series);
   renderSeriesCards();
 
@@ -168,7 +291,9 @@ function boot() {
 
   initSwitcher();
   syncSwitcher();
-  renderHero(series);
+  renderHeroText(series);
+  renderCoverflow(series);
+  initCoverflowControls();
   renderSeriesCards();
   renderTech();
   renderSteps();

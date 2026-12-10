@@ -398,8 +398,13 @@ export const PALETTES = [
   { key: 'dravit', name: '德拉维特灰', hex: '#4b4c4a', type: '金属', note: '带绿色底调的深灰，辨识度较高。' },
 ];
 
+/**
+ * 三种轮毂。
+ * `overlay` 是叠放到车体时的尺寸系数：车身图里已经画了轮胎，
+ * 轮毂叠图必须不小于原轮胎，否则会露出一圈黑边，因此只放大不缩小。
+ */
 export const WHEELS = [
-  { key: '18', name: '18 英寸', spokes: 10, d: '舒适取向' },
-  { key: '19', name: '19 英寸', spokes: 5, d: '运动取向' },
-  { key: '20', name: '20 英寸', spokes: 20, d: 'M 轻量化' },
+  { key: '18', name: '18 英寸', spokes: 10, d: '舒适取向', overlay: 1, style: '十辐涡轮式 · 亮银' },
+  { key: '19', name: '19 英寸', spokes: 5, d: '运动取向', overlay: 1.015, style: '五组双辐 · 枪灰' },
+  { key: '20', name: '20 英寸', spokes: 20, d: 'M 轻量化', overlay: 1.03, style: '二十辐锻造 · 双色抛光' },
 ];

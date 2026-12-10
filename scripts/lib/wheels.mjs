@@ -190,27 +190,318 @@ function detectByComponents(mask, width, height) {
 }
 
 /**
- * @param {{width:number,height:number,data:Uint8Array}} img
- * @param {{dark?:number, bg?:number[]|null}} opts
- *   bg 给定时，与该纯色接近的像素视为背景、不参与统计
- *   （车体图现在铺主题色底，若背景偏暗会干扰「找暗块」）
- * @returns {{cx:number, cy:number, r:number}[] | null} 像素单位，顺序为左、右
+ * 用「轮胎暗环」做最终定位。
+ *
+ * 轮胎外缘是一圈连续的深色环，是整张图里最明确的几何信号：
+ * 在粗定位的圆心附近小范围搜索 (cx, cy, r)，
+ * 取「圆周采样点平均最暗」的那组，即可得到准确圆心与半径。
+ * 这一步对深色车漆同样有效，因为比较的是环与环外的相对明暗。
  */
-export function detectWheels({ width, height, data }, { dark = 95, bg = null } = {}) {
+function refineWithRing(lum, width, height, guess, rPrior = null) {
+  const angles = 72;
+  const cos = new Float32Array(angles);
+  const sin = new Float32Array(angles);
+  for (let i = 0; i < angles; i++) {
+    const a = (i / angles) * Math.PI * 2;
+    cos[i] = Math.cos(a);
+    sin[i] = Math.sin(a);
+  }
+
+  /**
+   * 评分用「环内外对比度」而不是「环上够不够暗」：
+   * 黑色轮辋与轮胎一样暗，只看暗会把半径定到轮辋上；
+   * 只有轮胎外缘才满足「环内明显比环外暗」。
+   */
+  const scoreAt = (cx, cy, r) => {
+    let sum = 0;
+    let good = 0;
+    let n = 0;
+    for (let i = 0; i < angles; i++) {
+      // 跳过轮胎正下方：那里紧贴地面阴影，环外参照不可靠
+      if (sin[i] > 0.7) continue;
+
+      let inside = 255;
+      for (let t = -2; t <= 2; t++) {
+        const x = Math.round(cx + cos[i] * (r + t));
+        const y = Math.round(cy + sin[i] * (r + t));
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const v = lum[y * width + x];
+        if (v < inside) inside = v;
+      }
+
+      // 环外取 r+5..r+8 的中位数亮度作为参照
+      const outer = [];
+      for (let t = 5; t <= 8; t++) {
+        const x = Math.round(cx + cos[i] * (r + t));
+        const y = Math.round(cy + sin[i] * (r + t));
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        outer.push(lum[y * width + x]);
+      }
+      if (inside === 255 || !outer.length) continue;
+
+      outer.sort((a, b) => a - b);
+      const ref = outer[outer.length >> 1];
+      const contrast = ref - inside;
+      if (contrast > 0) {
+        sum += Math.min(contrast, 90);
+        good++;
+      }
+      n++;
+    }
+    if (!n) return 0;
+    // 既要求平均对比度高，也要求大部分方向都成立（排除车灯之类的局部暗区）
+    return (sum / n) * (good / n);
+  };
+
+  const rMin = Math.round(width * 0.048);
+  const rMax = Math.round(width * 0.105);
+
+  // 有先验时（同车型已知半径）只允许小幅微调，避免锁到轮拱
+  const lo = rPrior
+    ? Math.round(rPrior * 0.9)
+    : Math.max(rMin, Math.round(guess.r * 0.78));
+  const hi = rPrior
+    ? Math.round(rPrior * 1.1)
+    : Math.min(rMax, Math.round(guess.r * 1.22));
+
+  let best = { cx: guess.cx, cy: guess.cy, r: guess.r, score: -1 };
+  for (let cx = Math.round(guess.cx) - 10; cx <= Math.round(guess.cx) + 10; cx += 2) {
+    for (let cy = Math.round(guess.cy) - 16; cy <= Math.round(guess.cy) + 16; cy += 2) {
+      for (let r = lo; r <= hi; r += 2) {
+        const s = scoreAt(cx, cy, r);
+        if (s > best.score) best = { cx, cy, r, score: s };
+      }
+    }
+  }
+
+  // 圆环不够暗时说明没找到轮胎，保留粗定位结果
+  return best.score > 45 ? best : guess;
+}
+
+/**
+ * 轮廓精修：用「轮胎接地点」校正圆心高度。
+ *
+ * 轮胎下缘的接地点就是车身下轮廓的最低处，
+ * 与车漆明暗无关，可以作为纵向位置的独立参照。
+ * 半径不在这一步重算（圆拟合会退化），只校正纵坐标。
+ */
+function refineBySilhouette(img, bg, wheel) {
+  const { width, height, data } = img;
+  if (!bg) return wheel;
+
+  const isBg = (x, y) => {
+    const i = (y * width + x) * 4;
+    if (data[i + 3] < 40) return true;
+    return Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) < 26;
+  };
+
+  const bottomAt = (x) => {
+    if (x < 0 || x >= width) return -1;
+    for (let y = height - 1; y >= 0; y--) {
+      if (!isBg(x, y)) return y;
+    }
+    return -1;
+  };
+
+  const cx = Math.round(wheel.cx);
+  const r = wheel.r;
+
+  // 接地点取轮心左右各 0.3r 内的最低值，避开轮拱与阴影的干扰
+  let y0 = -1;
+  const span = Math.max(2, Math.round(r * 0.3));
+  for (let dx = -span; dx <= span; dx++) {
+    const b = bottomAt(cx + dx);
+    if (b > y0) y0 = b;
+  }
+  if (y0 < height * 0.45) return wheel;
+
+  const cy = y0 - r;
+  // 只排除明显不合理的校正（接到轮拱或阴影上），不要把正确的修正挡掉
+  if (cy < height * 0.5 || cy > height * 0.95) return wheel;
+
+  return { cx: wheel.cx, cy, r };
+}
+
+/** 诊断用：分别返回每种方法的原始结果，便于定位失败原因 */
+export function debugDetect(img, bg) {
+  const { width, height, data } = img;
   const mask = new Uint8Array(width * height);
   for (let p = 0; p < width * height; p++) {
     const i = p * 4;
-    if (data[i + 3] < 40) continue; // 透明区域不算
+    if (data[i + 3] < 40) continue;
     if (bg) {
-      const d =
-        Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
-      if (d < 24) continue; // 纯色背景不计入
+      const d = Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
+      if (d < 24) continue;
+    }
+    const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    if (lum < 95) mask[p] = 1;
+  }
+  return {
+    columns: detectByColumns(mask, width, height),
+    edges: detectByEdges(img, bg),
+    components: detectByComponents(mask, width, height),
+  };
+}
+
+/**
+ * 边缘能量法：深色车身上「暗像素数量」区分度差，但轮毂的辐条、刹车盘、
+ * 轮胎轮廓会产生密集的局部梯度，车身侧面则很平滑。
+ * 因此按列累加梯度强度，峰值即轮心横坐标；峰值的宽度约为轮径。
+ *
+ * 注意：轮拱上沿的边界同样很强，会让纵坐标偏上，
+ * 所以只在亮度法与轮廓法都失败时才使用。
+ */
+function detectByEdges(img, bg) {
+  const { width, height, data } = img;
+  const lum = new Float32Array(width * height);
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+
+  const isBg = (p) => {
+    const i = p * 4;
+    if (data[i + 3] < 40) return true;
+    if (!bg) return false;
+    return Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) < 26;
+  };
+
+  const yStart = Math.floor(height * 0.44);
+  const yEnd = Math.floor(height * 0.97);
+
+  const energy = new Float32Array(width);
+  const energyY = new Float32Array(width); // 该列边缘的加权纵坐标
+
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const p = y * width + x;
+      if (isBg(p)) continue;
+      const gx = Math.abs(lum[p + 1] - lum[p - 1]);
+      const gy = Math.abs(lum[p + width] - lum[p - width]);
+      const g = gx * 0.6 + gy * 0.4;
+      if (g < 8) continue; // 噪声阈值
+      energy[x] += g;
+      energyY[x] += g * y;
+    }
+  }
+
+  const c = smooth(energy, 3);
+  const peakIn = (from, to) => {
+    let bestX = -1;
+    let bestV = 0;
+    for (let x = from; x < to; x++) {
+      if (c[x] > bestV) {
+        bestV = c[x];
+        bestX = x;
+      }
+    }
+    return { x: bestX, v: bestV };
+  };
+
+  const left = peakIn(Math.floor(width * 0.06), Math.floor(width * 0.48));
+  const right = peakIn(Math.floor(width * 0.52), Math.floor(width * 0.94));
+  if (left.x < 0 || right.x < 0) return null;
+
+  const measure = (peakX, peakV) => {
+    const th = peakV * 0.5;
+    const limit = Math.round(width * 0.17);
+    let l = peakX;
+    let r = peakX;
+    while (l > peakX - limit && l > 0 && c[l - 1] >= th) l--;
+    while (r < peakX + limit && r < width - 1 && c[r + 1] >= th) r++;
+
+    // 这里的半径只是粗估，后续会由轮胎暗环精修，不做范围否决
+    const rEst = Math.max(width * 0.045, (r - l + 1) / 2);
+
+    let sum = 0;
+    let n = 0;
+    for (let x = l; x <= r; x++) {
+      sum += energyY[x];
+      n += energy[x];
+    }
+    const cy = n > 0 ? sum / n : (yStart + yEnd) / 2;
+
+    return { cx: peakX, cy, r: rEst };
+  };
+
+  const l = measure(left.x, left.v);
+  const r = measure(right.x, right.v);
+  if (!l || !r) return null;
+  if (Math.abs(l.cx - r.cx) < width * 0.28) return null;
+
+  return [l, r];
+}
+
+/**
+ * @param {{width:number,height:number,data:Uint8Array}} img
+ * @param {{dark?:number, bg?:number[]|null}} opts
+ *   bg 给定时，与该纯色接近的像素视为背景、不参与统计
+ * @returns {{cx:number, cy:number, r:number}[] | null} 像素单位，顺序为左、右
+ */
+export function detectWheels(img, { dark = 95, bg = null, rPrior = null } = {}) {
+  const { width, height, data } = img;
+
+  const mask = new Uint8Array(width * height);
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    if (data[i + 3] < 40) continue;
+    if (bg) {
+      const d = Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
+      if (d < 24) continue;
     }
     const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
     if (lum < dark) mask[p] = 1;
   }
 
-  return detectByColumns(mask, width, height) || detectByComponents(mask, width, height);
+  /*
+   * 三种方法各有短板：亮度法对深色车失效，边缘法的纵坐标受轮拱影响，
+   * 连通域法会被车底阴影合并。因此不要求单一方法完整通过校验，
+   * 而是「位置取首个可用结果，半径取三种结果的中位数」，
+   * 最后统一用轮廓把圆心高度拉回轮胎接地点。
+   */
+  const columns = detectByColumns(mask, width, height);
+  const edges = detectByEdges(img, bg);
+  const comps = detectByComponents(mask, width, height);
+
+  const base = columns || edges || comps;
+  if (!base) return null;
+
+  const radii = [columns, edges, comps]
+    .filter(Boolean)
+    .flatMap((ws) => ws.map((w) => w.r))
+    .sort((a, b) => a - b);
+  const median = radii.length ? radii[Math.floor(radii.length / 2)] : base[0].r;
+
+  // 侧视图里轮径约占图宽 4.8%–11.5%
+  const r = Math.min(Math.max(median, width * 0.048), width * 0.115);
+
+  let wheels = base.map((w) => refineBySilhouette(img, bg, { cx: w.cx, cy: w.cy, r }));
+
+  // 最后用轮胎暗环做一次联合精定位（同时校正圆心与半径）
+  const lum = new Float32Array(width * height);
+  for (let p = 0; p < width * height; p++) {
+    const i = p * 4;
+    lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+  wheels = wheels.map((w) => refineWithRing(lum, width, height, w, rPrior));
+
+  // 有先验时以先验半径为准（单图估半径不可靠），再用接地点重算高度
+  if (rPrior) {
+    wheels = wheels.map((w) => {
+      const r = Math.min(Math.max(w.r, rPrior * 0.9), rPrior * 1.1);
+      return refineBySilhouette(img, bg, { cx: w.cx, cy: w.cy, r });
+    });
+  }
+
+  // 左右轮必须分居两侧且高度接近
+  const [l, right] = wheels;
+  if (Math.abs(l.cx - right.cx) < width * 0.28) return null;
+  if (Math.abs(l.cy - right.cy) > height * 0.12) {
+    const cy = (l.cy + right.cy) / 2;
+    wheels = wheels.map((w) => ({ ...w, cy }));
+  }
+
+  return wheels;
 }
 
 /** 归一化为相对图像宽高的比例，便于在前端按任意尺寸缩放 */

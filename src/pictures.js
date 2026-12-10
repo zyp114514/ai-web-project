@@ -8,12 +8,15 @@
  *   <系列id>__hero.png                         系列主视觉
  *
  * geometry.json 记录每款车的两个车轮位置（按图像宽高归一化），
- * 前端据此把轮毂盖在车体上，组合出「车型 × 漆面 × 轮毂」的全部效果。
+ * wheels.json   记录**每张车体图**自己的车轮位置（键为 "系列:车型:漆面"）。
+ * 前端优先用逐图坐标，缺失时回退到按车型共享的 geometry.json，
+ * 这样不同漆面之间的构图差异也能对齐。
  *
  * 构建时 Vite 会把这些图片打包成带 hash 的资源；
- * 缺少某类素材时对应查询返回 null，页面自动回退到 SVG 车模。
+ * 缺少某类素材时对应查询返回 null，页面显示占位块。
  */
 import geometryData from './assets/pictures/geometry.json';
+import wheelData from './assets/pictures/wheels.json';
 
 const files = import.meta.glob('./assets/pictures/*.{jpg,jpeg,png,webp}', {
   eager: true,
@@ -71,14 +74,23 @@ export function wheelFor(wheelKey) {
   return wheels[wheelKey] || null;
 }
 
-/** 车轮位置（归一化坐标），形如 [{x,y,r},{x,y,r}] */
-export function geometryFor(seriesId, modelKey) {
+/**
+ * 车轮位置（归一化坐标），形如 [{x,y,r},{x,y,r}]
+ * 优先返回该漆面对应的逐图坐标，没有则回退到车型级坐标。
+ */
+export function geometryFor(seriesId, modelKey, paintKey) {
+  if (paintKey) {
+    const exact = wheelData[`${seriesId}:${modelKey}:${paintKey}`];
+    if (exact) return exact;
+  }
   return geometryData[`${seriesId}:${modelKey}`] || null;
 }
 
 /** 是否具备合成条件 */
 export function canCompose(seriesId, modelKey, paintKey, wheelKey) {
-  return Boolean(bodyFor(seriesId, modelKey, paintKey) && wheelFor(wheelKey) && geometryFor(seriesId, modelKey));
+  return Boolean(
+    bodyFor(seriesId, modelKey, paintKey) && wheelFor(wheelKey) && geometryFor(seriesId, modelKey, paintKey)
+  );
 }
 
 /** 该系列是否有任何照片（用于决定是否整体启用照片模式） */
@@ -88,5 +100,5 @@ export function hasPictures(seriesId) {
 
 /** 调试用：当前识别到的全部素材 */
 export function allPictures() {
-  return { models, bodies, wheels, geometry: geometryData };
+  return { models, bodies, wheels, geometry: geometryData, perImage: wheelData };
 }

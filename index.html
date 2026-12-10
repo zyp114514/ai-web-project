@@ -32,7 +32,7 @@
     <main>
       <section class="hero" id="hero">
         <div class="hero-aura" aria-hidden="true"></div>
-        <div class="hero-bg-text" id="heroCode" aria-hidden="true">M</div>
+        <div class="hero-bg-text" id="heroCode" aria-hidden="true">BMW</div>
         <div class="hero-inner">
           <div class="hero-copy">
             <p class="eyebrow" id="heroKicker">M 部门 · 始于 1972</p>
@@ -41,15 +41,22 @@
               <span class="hero-en" id="heroName">M Power</span>
             </h1>
             <p class="hero-tagline" id="heroTagline">将赛道基因引入公路</p>
-            <p class="hero-caption" id="heroCaption"></p>
+            <p class="hero-caption" id="heroCaption">M2 · M3 · M4 · M5 —— 每一款车型均承袭赛道基因</p>
             <div class="hero-actions">
               <a class="btn btn-primary" id="heroDetail" href="series/m.html">进入系列</a>
               <a class="btn btn-ghost" href="series.html">全部系列</a>
             </div>
-            <div class="hero-legend" id="heroLegend"></div>
           </div>
-          <div class="hero-stage">
-            <div class="hero-car" id="heroCar"></div>
+
+          <div class="hero-stage" id="heroStage">
+            <div class="coverflow" id="coverflow" aria-live="polite"></div>
+            <button class="cf-nav cf-prev" id="cfPrev" type="button" aria-label="上一张">
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button class="cf-nav cf-next" id="cfNext" type="button" aria-label="下一张">
+              <span aria-hidden="true">›</span>
+            </button>
+            <div class="cf-dots" id="cfDots" role="tablist" aria-label="车型切换"></div>
           </div>
         </div>
 

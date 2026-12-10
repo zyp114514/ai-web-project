@@ -131,12 +131,19 @@ function bodyPrompt(series, model, pal) {
   ].join(' ');
 }
 
+/** 三种轮毂的差异不能只靠辐条数量，胎壁厚度与表面处理才是直观的「尺寸感」 */
+const WHEEL_STYLE = {
+  18: 'ten-spoke turbine-style rim in bright silver, comfort tyre with a tall thick sidewall',
+  19: 'five twin-spoke sport rim in dark gunmetal grey, low profile tyre with a medium sidewall',
+  20: 'twenty-spoke forged lightweight rim in polished two-tone silver and black, very low profile tyre with a thin sidewall',
+};
+
 /** 轮毂：单品正视图，透出刹车盘与卡钳，不要任何标识 */
 function wheelPrompt(wh) {
   return [
     'studio product photograph of a single car wheel,',
     'perfectly circular, viewed straight from the side, centered,',
-    `${wh.spokes}-spoke silver alloy rim, black rubber tire,`,
+    `${WHEEL_STYLE[wh.key] || `${wh.spokes}-spoke silver alloy rim`}, black rubber tire,`,
     'behind the spokes a vented steel brake disc and a red brake caliper are clearly visible,',
     'flat even lighting, sharp focus, high detail on the brake assembly,',
     'plain smooth rim center cap with no marking,',    'background is a completely flat, uniform medium gray (#7A7A7A) backdrop,',

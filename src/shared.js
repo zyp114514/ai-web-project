@@ -94,7 +94,7 @@ export function mountComposite(host, series, model, { palette, wheel } = {}) {
 
   const bodyUrl = palette ? bodyFor(series.id, model.key, palette) : null;
   const wheelUrl = wheel ? wheelFor(wheel) : null;
-  const geo = geometryFor(series.id, model.key);
+  const geo = geometryFor(series.id, model.key, palette);
   if (!bodyUrl || !wheelUrl || !geo) {
     return mountPlaceholder(host, '该配置暂无图片');
   }
@@ -117,6 +117,8 @@ export function mountComposite(host, series, model, { palette, wheel } = {}) {
   body.decoding = 'async';
   stageEl.appendChild(body);
 
+  const wheelScale = wheel ? (WHEELS.find((w) => w.key === wheel)?.overlay ?? 1) : 1;
+
   for (const g of geo) {
     const w = document.createElement('img');
     w.className = 'cc-wheel';
@@ -125,7 +127,7 @@ export function mountComposite(host, series, model, { palette, wheel } = {}) {
     w.setAttribute('aria-hidden', 'true');
     w.style.left = `${g.x * 100}%`;
     w.style.top = `${g.y * 100}%`;
-    w.style.width = `${g.r * 2 * 100}%`;
+    w.style.width = `${g.r * 2 * wheelScale * 100}%`;
     stageEl.appendChild(w);
   }
 

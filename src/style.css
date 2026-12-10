@@ -467,18 +467,24 @@ button {
 .hero-bg-text {
   position: absolute;
   top: 50%;
-  left: 50%;
+  left: 62%;
   transform: translate(-50%, -52%);
   font-family: var(--font-ui);
   font-weight: 900;
-  font-size: clamp(260px, 46vw, 620px);
+  font-size: clamp(150px, 26vw, 360px);
   line-height: 1;
   color: transparent;
-  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--text) 14%, transparent);
+  -webkit-text-stroke: 1.2px color-mix(in srgb, var(--text) 10%, transparent);
   letter-spacing: -0.04em;
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
+}
+
+/* 「3·5·7」这类较长的系列代号，缩小水印字号 */
+.hero-bg-text[data-long='true'] {
+  font-size: clamp(80px, 15vw, 200px);
+  -webkit-text-stroke-width: 1px;
 }
 
 .hero-inner {
@@ -659,7 +665,182 @@ html[data-series='classic'] .car-enter {
   }
 }
 
-/* ---------- 系列切换器 ---------- */
+/* ---------- 品牌主视觉的 Coverflow ---------- */
+
+.hero-stage {
+  position: relative;
+  min-width: 0;
+  padding: 8px 0 40px;
+}
+
+/*
+ * 透视放在 .coverflow 自身上，且**不使用** transform-style: preserve-3d。
+ * 一旦开启 preserve-3d，浏览器会按 3D 深度排序子元素：
+ * 侧边卡片旋转后靠近观察者的一侧会盖住当前卡片，出现层级错乱。
+ * 现在每张卡片各自套用透视后被压平合成，叠放顺序重新由 z-index 决定。
+ */
+.coverflow {
+  position: relative;
+  height: clamp(240px, 30vw, 400px);
+  perspective: 1500px;
+  perspective-origin: 50% 50%;
+}
+
+.cf-slide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(76%, 470px);
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  transition:
+    transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.65s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+/* 当前卡片：边框与光晕跟随系列主题色 */
+.cf-slide.is-active {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 26px 60px -28px var(--glow);
+}
+
+.cf-slide:hover:not(.is-active) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.cf-shot {
+  position: relative;
+  aspect-ratio: 640 / 384;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+.cf-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cf-slide figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 2px;
+  padding: 34px 16px 12px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  color: #fff;
+  line-height: 1.35;
+}
+
+.cf-slide figcaption b {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.cf-slide figcaption span {
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+/* 左右切换按钮 */
+.cf-nav {
+  position: absolute;
+  top: 42%;
+  z-index: 30;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    transform 0.25s;
+}
+
+.cf-nav:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: scale(1.06);
+}
+
+.cf-prev {
+  left: 4px;
+}
+
+.cf-next {
+  right: 4px;
+}
+
+/* 指示点 */
+.cf-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 30;
+}
+
+.cf-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s,
+    transform 0.25s;
+}
+
+.cf-dot.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.25);
+}
+
+@media (max-width: 720px) {
+  .coverflow {
+    height: clamp(180px, 52vw, 260px);
+  }
+
+  .cf-slide {
+    width: min(88%, 420px);
+  }
+
+  .cf-slide figcaption {
+    padding: 26px 12px 10px;
+  }
+
+  .cf-nav {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+}
 
 .switcher-wrap {
   position: relative;

@@ -94,6 +94,7 @@ function initControls() {
       b.type = 'button';
       b.className = 'wheel-btn';
       b.dataset.key = w.key;
+      b.title = `${w.name} · ${w.style}`;
       // 缩略图直接用生成的轮毂实拍图，不再画 SVG 图标
       const thumb = wheelFor(w.key);
       b.innerHTML = `<span class="wheel-ico">${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : ''}</span><b>${w.name}</b><small>${w.d}</small>`;
