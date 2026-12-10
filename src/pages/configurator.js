@@ -1,7 +1,8 @@
 import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $, randomCode } from '../shared.js';
-import { applyTheme, mountCar, toast, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
+import { applyTheme, mountComposite, toast, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
 import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
+import { wheelFor } from '../pictures.js';
 
 const params = new URLSearchParams(location.search);
 /**
@@ -50,15 +51,6 @@ const GUIDE = [
 
 /* ---------- 渲染 ---------- */
 
-function wheelIcon(spokes) {
-  let lines = '';
-  for (let i = 0; i < spokes; i++) {
-    const a = (i / spokes) * Math.PI * 2;
-    lines += `<line x1="${20 + Math.cos(a) * 4}" y1="${20 + Math.sin(a) * 4}" x2="${20 + Math.cos(a) * 15}" y2="${20 + Math.sin(a) * 15}" />`;
-  }
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="20" r="3.5" fill="currentColor"/><g stroke="currentColor" stroke-width="${spokes >= 18 ? 1 : 2}" stroke-linecap="round">${lines}</g></svg>`;
-}
-
 function initControls() {
   // 系列
   $('#seriesMini').replaceChildren(
@@ -102,7 +94,9 @@ function initControls() {
       b.type = 'button';
       b.className = 'wheel-btn';
       b.dataset.key = w.key;
-      b.innerHTML = `<span class="wheel-ico">${wheelIcon(w.spokes)}</span><b>${w.name}</b><small>${w.d}</small>`;
+      // 缩略图直接用生成的轮毂实拍图，不再画 SVG 图标
+      const thumb = wheelFor(w.key);
+      b.innerHTML = `<span class="wheel-ico">${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : ''}</span><b>${w.name}</b><small>${w.d}</small>`;
       b.addEventListener('click', () => {
         state.wheel = w.key;
         sync();
@@ -191,8 +185,7 @@ function sync() {
 
   updateUrl(series, model);
 
-  const svg = mountCar($('#cfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
-  if (svg) svg.classList.add('car-enter');
+  mountComposite($('#cfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
 }
 
 function boot() {

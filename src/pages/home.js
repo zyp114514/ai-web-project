@@ -1,6 +1,6 @@
 import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $ } from '../shared.js';
-import { applyTheme, mountCar, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
+import { applyTheme, mountVisual, mountComposite, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
 import { mountChrome, seriesHref, urlWithParams } from '../layout.js';
 import { TECH, BUYING_STEPS } from '../site.js';
 
@@ -31,8 +31,8 @@ function renderHero(series) {
   hero.classList.add('is-enter');
 
   const model = series.models[Math.min(1, series.models.length - 1)];
-  const svg = mountCar($('#heroCar'), series, model, { palette: state.palette, wheel: state.wheel });
-  if (svg) svg.classList.add('car-enter');
+  const el = mountVisual($('#heroCar'), series, model, {}, 'hero');
+  if (el) el.classList.add('car-enter');
 
   $('#heroLegend').innerHTML = series.models
     .map(
@@ -112,7 +112,7 @@ function renderSeriesCards() {
 
       const visual = document.createElement('div');
       visual.className = 'sc-visual';
-      mountCar(visual, s, s.models[0], {});
+      mountVisual(visual, s, s.models[0]);
 
       const body = document.createElement('div');
       body.className = 'sc-body';
@@ -146,8 +146,8 @@ function renderSteps() {
 
 function renderCfgPreview(series) {
   const model = series.models[Math.min(1, series.models.length - 1)];
-  const svg = mountCar($('#homeCfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
-  if (svg) svg.classList.add('car-enter');
+  const el = mountComposite($('#homeCfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
+  if (el) el.classList.add('car-enter');
   $('#homeCfgBadge').textContent = model.name;
   const stage = $('#homeCfgCar').closest('.cfg-stage');
   if (stage) stage.dataset.series = series.id;

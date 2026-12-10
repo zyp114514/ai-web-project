@@ -1,6 +1,6 @@
 import '../style.css';
 import { SERIES, getSeries, $, pad, randomCode } from '../shared.js';
-import { applyTheme, mountCar, toast, initNav, initReveal, hideBoot, stampYear } from '../shared.js';
+import { applyTheme, mountComposite, toast, initNav, initReveal, hideBoot, stampYear } from '../shared.js';
 import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
 import { CITY_STORES, CITIES } from '../site.js';
 import { PALETTES, WHEELS } from '../data.js';
@@ -140,8 +140,8 @@ function renderPreview() {
   const series = cur();
   const model = curModel();
   applyTheme(series);
-  const svg = mountCar($('#previewCar'), series, model, { palette: state.paint, wheel: state.wheel });
-  if (svg) svg.classList.add('car-enter');
+  const el = mountComposite($('#previewCar'), series, model, { palette: state.paint, wheel: state.wheel });
+  if (el) el.classList.add('car-enter');
   $('#previewBadge').textContent = model.name;
   renderConfigCard(series, model);
 }

@@ -1,6 +1,6 @@
 import '../style.css';
 import { SERIES, getSeries, $ } from '../shared.js';
-import { applyTheme, mountCar, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
+import { applyTheme, mountVisual, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
 import { mountChrome, crumbsHtml, seriesHref } from '../layout.js';
 import { TIMELINE } from '../shared.js';
 
@@ -70,7 +70,7 @@ function renderMilestones() {
       card.className = 'model-card';
       const visual = document.createElement('div');
       visual.className = 'model-visual';
-      mountCar(visual, s, model, {});
+      mountVisual(visual, s, model);
       const body = document.createElement('div');
       body.className = 'model-body';
       body.innerHTML = `

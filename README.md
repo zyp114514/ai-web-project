@@ -69,7 +69,7 @@ series/m.html                             # 系列页自带主题
 ## 主要功能
 
 - **主题切换**：整站 CSS 变量一次性替换；首页可按 `1`–`6` 快速切换系列
-- **纯 SVG 车模**：6 种车身轮廓（轿车 / 跑车 / 旅行车 / SUV / 掀背 / 敞篷），零图片依赖
+- **实拍车辆图**：全部由 ComfyUI 生成，覆盖 23 款车与 8 种漆面
 - **车身配置器**：8 种漆面与 3 种轮毂自由组合，实时重绘，可将配置带入预约
 - **预约表单**
   - 手机号：11 位长度与号段校验
@@ -104,10 +104,9 @@ series/m.html                             # 系列页自带主题
     ├── pages/              各页面入口脚本
     ├── shared.js           共用：主题、车模、导航、toast
     ├── layout.js           共用：导航与页脚、面包屑、站点根前缀 url()
-    ├── pictures.js         图片索引与 SVG 回退
+    ├── pictures.js         图片索引（车体 / 轮毂 / 车型图 / 轮位坐标）
     ├── data.js             六大系列数据与主题定义
     ├── site.js             门店、常见问题、技术点、购车流程
-    ├── car.js              SVG 车身渲染引擎
     ├── style.css           主题化样式（共用）
     └── assets/pictures/    可选：车辆实拍图
 ```
@@ -121,23 +120,55 @@ series/m.html                             # 系列页自带主题
 
 `layout.js` 中的 `url()` 会读取 `data-base` 后再拼接链接。新增子目录页面时须补上该属性，否则导航将返回 404。修改后可运行 `npm run check:links` 自检。
 
-## 可选：生成车辆图片
+## 车辆图片（必须）
 
-站点默认使用纯 SVG 车模，零图片依赖。若需写实风格的车辆图片，可使用本机 ComfyUI 生成。
+站点的车辆图像**全部来自 ComfyUI 生成的图片**，项目中已不再包含任何 SVG 车模；
+缺图时页面显示占位块而不是绘制替代图形。生成脚本见 `scripts/comfy-batch.mjs`。
 
-**前置条件**：ComfyUI 已启动，且已安装配套模型（Qwen-Image 2.1 扩散模型、Qwen3-VL 文本编码器与之对应的 VAE）。
+**前置条件**：ComfyUI 已启动，且已安装 Qwen-Image 2.1 扩散模型、Qwen3-VL 文本编码器与对应 VAE。
 
-```powershell
-& scripts\comfy-gen.ps1 -Seed 20261210 -Steps 30 -OutFile m__hero.png
+### 配置器：车体与轮毂分开生成
+
+配置器要覆盖「车型 × 漆面 × 轮毂」的全部组合，逐一生成代价过高，因此拆成两类素材：
+
+| 素材 | 数量 | 说明 |
+| --- | --- | --- |
+| 车体 `body__<系列>__<车型>__<漆面>.png` | 23 × 8 = 184 | 正侧视图，统一灰底，**不做任何后期改图** |
+| 轮毂 `wheel__<尺寸>.png` | 3 | 正侧视图，透明背景，含刹车盘与卡钳细节 |
+
+车体图直接使用生成结果，提示词里要求纯灰背景与完整的车窗玻璃；
+页面读取图片左上角像素，把舞台刷成同一灰色，两者无接缝。
+
+轮毂叠放位置来自 `src/assets/pictures/geometry.json`：生成车体时用列投影法
+（逐列统计暗像素数量，轮子所在列最厚）定位两个车轮，按图像宽高归一化后写入。
+深色车漆测不到时沿用同车型浅色漆的坐标。
+
+轮毂中心的徽标**不由模型绘制**（生成的字标几乎必然出错），而是用
+`scripts/bake-wheel-logo.mjs` 直接绘制进轮毂 PNG 的中心，尺寸约为轮径的 30%。
+这样运行时不再叠加任何矢量素材，放大也不失真。
+
+```bash
+node scripts/comfy-batch.mjs --kind=wheel          # 先出 3 张轮毂
+node scripts/comfy-batch.mjs --kind=body           # 车体（可断点续跑）
+node scripts/comfy-batch.mjs --kind=body --limit=8 # 试跑若干张
 ```
 
-图片默认输出至 `comfy-output/`。将其复制到 `src/assets/pictures/`，按 `<系列id>__<车型key>.png` 命名（主视觉为 `<系列id>__hero.png`），重新执行 `npm run build` 即可生效。
+### 其他页面
 
-页面会优先使用图片；某一车型无对应图片时回退至 SVG，图片加载失败同样回退，不会出现破图。配置器因需实时换色，始终使用 SVG。
+```bash
+node scripts/comfy-batch.mjs --kind=model   # 系列页车型卡片（3/4 视图），23 张
+node scripts/comfy-batch.mjs --kind=hero    # 系列主视觉，6 张，44 步 / 1280×720
+```
+
+主视觉与车型图保留影棚/环境氛围背景（不做纯色处理），提示词里明确要求
+双肾格栅、细长 LED 大灯与霍氏弯角，并排除任何品牌标识与文字。
+
+图片写入 `src/assets/pictures/`，重新 `npm run build` 后生效。
+配置器与预约预览在有车体、轮毂、坐标三者时才走合成，否则显示占位块。
 
 > 在沙箱环境中须以 `& <脚本路径>` 于当前会话执行；`pwsh -File xxx.ps1` 会因无法创建子进程而被拒绝。
 
-提示词、负向提示词、采样参数与迭代记录见 [`docs/comfyui-notes.md`](docs/comfyui-notes.md)。
+提示词、采样参数与迭代记录见 [`docs/comfyui-notes.md`](docs/comfyui-notes.md)。
 
 ## 常用命令
 
@@ -153,7 +184,8 @@ series/m.html                             # 系列页自带主题
 
 - Vite 多入口打包，`vite.config.js` 自动扫描根目录与 `series/` 下的 HTML 文件
 - 各页面共用同一份 CSS 与公共 JS chunk，页面切换时不重复下载
-- 车模为纯 SVG 路径与渐变，换色仅修改渐变 `stop`，不请求任何外部资源
+- **车辆图像全部为 ComfyUI 生成的位图**，项目中不含任何 SVG 车模
+- 配置器用车体图与轮毂图按 `geometry.json` 的坐标合成，徽标已烘焙进轮毂 PNG
 - 表单为纯前端演示，不发送、不存储任何数据
 
 ## 免责声明

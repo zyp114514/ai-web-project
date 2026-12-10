@@ -1281,6 +1281,71 @@ html[data-series='classic'] .car-enter {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 
+/* 车体 + 轮毂 合成：车体铺满，轮毂按 geometry.json 的归一化坐标叠放 */
+.car-composite {
+  position: relative;
+  width: 100%;
+  line-height: 0;
+}
+
+/*
+ * 生成的侧视图固定为 768×448，车身集中在下半部分。
+ * frame 只显示下方约 81% 的画面以收紧构图。
+ *
+ * 注意：裁切上沿必须低于所有车型的车顶。实测 184 张图中车顶最高处在 y≈0.212
+ * （i3），跑车多在 0.26–0.33，因此上沿取 0.19 才安全；此前用 0.281
+ * 会把 i3、Z4、Z8 等车的车顶切掉。
+ *
+ * stage 与图片等比例贴底放置，轮毂坐标仍按原图百分比计算。
+ */
+.cc-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 768 / 363;
+}
+
+.cc-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 768 / 448;
+}
+
+.cc-stage > .cc-body {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.car-composite .cc-body {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.35));
+}
+
+html[data-mode='light'] .car-composite .cc-body {
+  filter: drop-shadow(0 14px 18px rgba(60, 45, 20, 0.18));
+}
+
+.car-composite .cc-wheel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 使用实拍图时，舞台底色与图片的灰底统一，避免出现矩形色差 */
+.cfg-stage.is-photo {
+  background: #6b6e74;
+  border-color: rgba(0, 0, 0, 0.18);
+}
+
+.cfg-stage.is-photo .cc-body {
+  filter: none;
+}
+
 /* 主视觉位放了实拍图时，取消 760px 限宽，让图片铺满舞台 */
 .cfg-car:has(> .car-photo) {
   max-width: 100%;
@@ -1428,11 +1493,30 @@ html[data-series='i'] .car-photo {
   width: 34px;
   height: 34px;
   display: block;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.wheel-ico svg {
+.wheel-ico img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 缺图时的占位块 */
+.img-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 160px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
 }
 
 .wheel-btn b {

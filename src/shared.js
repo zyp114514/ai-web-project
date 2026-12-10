@@ -3,8 +3,7 @@
  * 页面脚本只需 import 需要的那几个。
  */
 import { SERIES, getSeries, PALETTES, WHEELS, TIMELINE } from './data.js';
-import { renderCar } from './car.js';
-import { pictureFor } from './pictures.js';
+import { pictureFor, bodyFor, wheelFor, geometryFor } from './pictures.js';
 
 export { SERIES, getSeries, PALETTES, WHEELS, TIMELINE };
 
@@ -55,74 +54,123 @@ export function applyTheme(series, root = document.documentElement) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 车模                                                                 */
+/* 图片渲染                                                             */
 /* ------------------------------------------------------------------ */
 
-export function paintStripe(series) {
-  if (series.id === 'm') return 'm';
-  if (series.id === 'i') return 'i';
-  return null;
-}
-
-export function makeCar(series, model, { palette, wheel } = {}) {
-  const pal = PALETTES.find((p) => p.key === palette);
-  const wh = WHEELS.find((w) => w.key === wheel);
-  return renderCar({
-    body: model.body,
-    color: pal ? pal.hex : model.color,
-    spokes: wh ? wh.spokes : 10,
-    light: series.theme.accent,
-    accent: series.theme.accent,
-    stripe: paintStripe(series),
-  });
-}
-
-/** 把车模 SVG 挂进容器，返回 svg */
-export function mountCar(host, series, model, opts = {}) {
+/** 缺图时的占位块，避免出现空白 */
+export function mountPlaceholder(host, label = '暂无图片') {
   if (!host) return null;
-  const svg = makeCar(series, model, opts);
-  svg.classList.add('car-svg');
-  host.replaceChildren(svg);
-  return svg;
+  const box = document.createElement('div');
+  box.className = 'img-placeholder';
+  box.textContent = label;
+  host.replaceChildren(box);
+  return box;
 }
 
-/**
- * 优先使用生成的实拍图（src/assets/pictures/），没有图就回退到 SVG 车模。
- * 图片加载失败时也会自动回退，保证页面不会出现空白。
- *
- * variant：
- *   'model'（默认）只认 `<系列>__<车型>` 的图，没有就用 SVG —— 避免不同车型
- *            全都显示同一张主视觉；
- *   'hero'         主视觉位，允许退而使用 `<系列>__hero`，其次该车型图，最后 SVG。
- */
-export function mountVisual(host, series, model, opts = {}, variant = 'model') {
-  if (!host) return mountCar(host, series, model, opts);
-
-  const own = pictureFor(series.id, model.key);
-  const hero = variant === 'hero' ? pictureFor(series.id, 'hero') : null;
-  const src = hero || own;
-  if (!src) return mountCar(host, series, model, opts);
+/** 把一张图片挂进容器 */
+export function mountPhoto(host, url, alt = '') {
+  if (!host) return null;
+  if (!url) return mountPlaceholder(host);
 
   const img = document.createElement('img');
   img.className = 'car-photo';
-  img.src = src;
-  img.alt = `${series.cn} ${model.name}`;
+  img.src = url;
+  img.alt = alt;
   img.loading = 'lazy';
   img.decoding = 'async';
-
-  // 图片坏了就静默回退到 SVG，不让用户看到破图
-  img.addEventListener(
-    'error',
-    () => {
-      const svg = makeCar(series, model, opts);
-      svg.classList.add('car-svg');
-      host.replaceChildren(svg);
-    },
-    { once: true }
-  );
+  img.addEventListener('error', () => mountPlaceholder(host, '图片加载失败'), { once: true });
 
   host.replaceChildren(img);
   return img;
+}
+
+/**
+ * 用「车体图 + 轮毂图」合成车辆外观（配置器与预约预览使用）。
+ * 车体图自带统一灰底，页面把舞台底色设成同一灰度即可无缝；
+ * 轮毂中心的徽标已烘焙在轮毂图里，运行时不叠加任何矢量素材。
+ */
+export function mountComposite(host, series, model, { palette, wheel } = {}) {
+  if (!host) return null;
+
+  const bodyUrl = palette ? bodyFor(series.id, model.key, palette) : null;
+  const wheelUrl = wheel ? wheelFor(wheel) : null;
+  const geo = geometryFor(series.id, model.key);
+  if (!bodyUrl || !wheelUrl || !geo) {
+    return mountPlaceholder(host, '该配置暂无图片');
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'car-composite';
+
+  // frame 负责裁掉上方留白；stage 与图片等比例，轮毂坐标在这里按原图百分比计算
+  const frame = document.createElement('div');
+  frame.className = 'cc-frame';
+  const stageEl = document.createElement('div');
+  stageEl.className = 'cc-stage';
+  frame.appendChild(stageEl);
+  wrap.appendChild(frame);
+
+  const body = document.createElement('img');
+  body.className = 'cc-body';
+  body.src = bodyUrl;
+  body.alt = `${series.cn} ${model.name}`;
+  body.decoding = 'async';
+  stageEl.appendChild(body);
+
+  for (const g of geo) {
+    const w = document.createElement('img');
+    w.className = 'cc-wheel';
+    w.src = wheelUrl;
+    w.alt = '';
+    w.setAttribute('aria-hidden', 'true');
+    w.style.left = `${g.x * 100}%`;
+    w.style.top = `${g.y * 100}%`;
+    w.style.width = `${g.r * 2 * 100}%`;
+    stageEl.appendChild(w);
+  }
+
+  host.replaceChildren(wrap);
+
+  const stage = host.closest('.cfg-stage');
+  if (stage) {
+    stage.classList.add('is-photo');
+    // 从车体图左上角取样背景色，把舞台刷成同一颜色，消除图片与容器的色差
+    const paintStage = () => {
+      try {
+        // 按原始分辨率截取左上角一小块，避免缩放插值混入车身颜色
+        const c = document.createElement('canvas');
+        c.width = 24;
+        c.height = 24;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(body, 0, 0, 24, 24, 0, 0, 24, 24);
+        const [r, g, b, a] = ctx.getImageData(3, 3, 1, 1).data;
+        // 旧版本车体图是透明背景，取到 alpha=0 时保持 CSS 默认灰底
+        if (a < 250) return;
+        stage.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      } catch {
+        /* 取色失败就用 CSS 里的默认灰底 */
+      }
+    };
+    if (body.complete && body.naturalWidth) paintStage();
+    else body.addEventListener('load', paintStage, { once: true });
+  }
+
+  return wrap;
+}
+
+/**
+ * 系列页 / 首页使用的车型实拍图。
+ *
+ * variant：
+ *   'model'（默认）只认 `<系列>__<车型>` 的图；
+ *   'hero'        主视觉位，优先 `<系列>__hero`，其次该车型图。
+ * 缺图时显示占位块（已不再回退到 SVG 车模）。
+ */
+export function mountVisual(host, series, model, opts = {}, variant = 'model') {
+  const own = pictureFor(series.id, model.key);
+  const hero = variant === 'hero' ? pictureFor(series.id, 'hero') : null;
+  const src = hero || own;
+  return mountPhoto(host, src, `${series.cn} ${model.name}`);
 }
 
 /* ------------------------------------------------------------------ */

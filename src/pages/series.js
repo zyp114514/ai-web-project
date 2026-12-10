@@ -1,6 +1,6 @@
 import '../style.css';
 import { SERIES, getSeries, $ } from '../shared.js';
-import { applyTheme, mountCar, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
+import { applyTheme, mountVisual, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
 import { mountChrome, crumbsHtml, seriesHref } from '../layout.js';
 
 const CHOSER = [
@@ -22,7 +22,7 @@ function renderSeriesCards() {
       a.style.setProperty('--c', s.color);
       const visual = document.createElement('div');
       visual.className = 'sc-visual';
-      mountCar(visual, s, s.models[Math.min(1, s.models.length - 1)], {});
+      mountVisual(visual, s, s.models[Math.min(1, s.models.length - 1)]);
       const body = document.createElement('div');
       body.className = 'sc-body';
       body.innerHTML = `
