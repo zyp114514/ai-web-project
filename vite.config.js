@@ -7,28 +7,26 @@ const root = dirname(fileURLToPath(import.meta.url));
 const SERIES_DIR = resolve(root, 'series');
 
 /**
- * 多页面入口：根目录的 *.html 与 series/*.html 都会被自动识别。
- * templates/、dist/、node_modules/ 等目录不参与扫描。
- * 各页面共用同一份 JS / CSS 资源（抽成共享 chunk），
- * 因此在页面间跳转时样式与主题能无缝延续。
+ * 多页面入口，只识别约定的两处：
+ *   - 根目录下的 *.html（首页、系列总览、配置器、预约、历史、门店）
+ *   - series/*.html（六个系列详情页）
+ *
+ * 不做全盘递归扫描：项目里可能存在部署用的其他目录（如 nginx/html/），
+ * 那些不属于站点页面，不应被打包成入口。
  */
-const IGNORED_DIRS = new Set(['node_modules', 'dist', 'templates', '.git', '.preview', 'scripts', 'src']);
-
 function htmlInputs() {
   const found = {};
-  const scan = (dir, prefix = '') => {
+
+  const addDir = (dir, prefix = '') => {
+    if (!fs.existsSync(dir)) return;
     for (const name of fs.readdirSync(dir)) {
-      const full = resolve(dir, name);
-      const stat = fs.statSync(full);
-      if (stat.isDirectory()) {
-        if (IGNORED_DIRS.has(name)) continue;
-        scan(full, `${prefix}${name}/`);
-      } else if (name.endsWith('.html')) {
-        found[prefix + name.replace(/\.html$/, '')] = full;
-      }
+      if (!name.endsWith('.html')) continue;
+      found[prefix + name.replace(/\.html$/, '')] = resolve(dir, name);
     }
   };
-  scan(root);
+
+  addDir(root);
+  addDir(SERIES_DIR, 'series/');
   return found;
 }
 

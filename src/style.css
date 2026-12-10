@@ -1607,6 +1607,11 @@ html[data-series='i'] .car-photo {
   gap: 6px;
 }
 
+/* .field 的 display 会覆盖 [hidden] 的默认样式，这里显式处理 */
+.field[hidden] {
+  display: none !important;
+}
+
 .field label {
   display: flex;
   align-items: baseline;

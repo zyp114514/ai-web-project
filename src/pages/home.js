@@ -1,7 +1,7 @@
 import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $ } from '../shared.js';
 import { applyTheme, mountCar, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
-import { mountChrome, seriesHref } from '../layout.js';
+import { mountChrome, seriesHref, urlWithParams } from '../layout.js';
 import { TECH, BUYING_STEPS } from '../site.js';
 
 const state = {
@@ -180,7 +180,7 @@ function boot() {
 
   // 配置预览点击跳配置器
   $('#homeCfgCar')?.closest('.cfg-stage')?.addEventListener('click', () => {
-    location.href = seriesHref(series.id, 'configurator.html');
+    location.href = urlWithParams('configurator.html', { series: series.id });
   });
 }
 

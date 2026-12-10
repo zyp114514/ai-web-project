@@ -120,3 +120,21 @@ export function crumbsHtml(items) {
 export function seriesHref(seriesId, page) {
   return url(`${page}?series=${seriesId}`);
 }
+
+/**
+ * 生成带参数的站内链接，同时写入 query 与 hash。
+ *
+ * 部分静态服务器（如 serve 默认开启的 cleanUrls）会把 `/x.html?a=1`
+ * 以 301 重定向到 `/x`，重定向时查询串被丢弃，而 hash 会被浏览器保留。
+ * 两边都写入，接收页面即可在 query 缺失时回退读取 hash。
+ */
+export function urlWithParams(page, params) {
+  const clean = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === '') continue;
+    clean[k] = String(v);
+  }
+  const qs = new URLSearchParams(clean).toString();
+  if (!qs) return url(page);
+  return url(`${page}?${qs}#${qs}`);
+}

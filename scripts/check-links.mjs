@@ -29,21 +29,15 @@ const setBase = (b) => {
 
 const collectHrefs = (html) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
 
-/* -------- 收集所有页面 -------- */
+/* -------- 收集所有页面（只认站点自身的两类页面） -------- */
 const pages = [];
-const walk = (dir, prefix = '') => {
+for (const dir of [DIST, path.join(DIST, 'series')]) {
+  if (!fs.existsSync(dir)) continue;
+  const prefix = dir === DIST ? '' : 'series/';
   for (const name of fs.readdirSync(dir)) {
-    const full = path.join(dir, name);
-    const st = fs.statSync(full);
-    if (st.isDirectory()) {
-      if (['assets', 'node_modules'].includes(name)) continue;
-      walk(full, `${prefix}${name}/`);
-    } else if (name.endsWith('.html')) {
-      pages.push(prefix + name);
-    }
+    if (name.endsWith('.html')) pages.push(prefix + name);
   }
-};
-walk(DIST);
+}
 
 let checked = 0;
 const problems = [];

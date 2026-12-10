@@ -4,3 +4,4 @@ node_modules/
 dist/
 comfy-output/
 .DS_Store
+nginx/

@@ -1,7 +1,7 @@
 import '../style.css';
 import { SERIES, getSeries, $ } from '../shared.js';
 import { applyTheme, mountVisual, initNav, initReveal, hideBoot, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml, seriesHref } from '../layout.js';
+import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
 
 /** 当前系列 id 来自 <body data-series-page="m"> */
 const seriesId = document.body.dataset.seriesPage || SERIES[0].id;
@@ -37,8 +37,8 @@ function renderHead() {
       <h1>${series.cn}</h1>
       <p class="lead">${series.tagline}。${series.intro}</p>
       <div class="hero-actions" style="margin-top: 26px">
-        <a class="btn btn-primary" href="${seriesHref(series.id, 'booking.html')}&model=${encodeURIComponent(series.models[0].key)}">预约试驾</a>
-        <a class="btn btn-ghost" href="${seriesHref(series.id, 'configurator.html')}#${series.models[0].key}">配置这台车</a>
+        <a class="btn btn-primary" href="${urlWithParams('booking.html', { series: series.id, model: series.models[0].key })}">预约试驾</a>
+        <a class="btn btn-ghost" href="${urlWithParams('configurator.html', { series: series.id, model: series.models[0].key })}">配置这台车</a>
       </div>
     </div>`;
   document.title = `${series.cn} · ${series.tagline} · BMW 系列体验馆`;
@@ -114,8 +114,8 @@ function renderModels() {
           </tbody>
         </table>
         <div class="ms-actions">
-          <a class="btn btn-sm btn-primary" href="${seriesHref(series.id, 'configurator.html')}#${m.key}">配置这台车</a>
-          <a class="btn btn-sm btn-ghost" href="${seriesHref(series.id, 'booking.html')}&model=${encodeURIComponent(m.key)}">预约试驾</a>
+          <a class="btn btn-sm btn-primary" href="${urlWithParams('configurator.html', { series: series.id, model: m.key })}">配置这台车</a>
+          <a class="btn btn-sm btn-ghost" href="${urlWithParams('booking.html', { series: series.id, model: m.key })}">预约试驾</a>
         </div>`;
       row.append(visual, body);
       return row;

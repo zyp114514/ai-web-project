@@ -19,6 +19,20 @@ npm run preview  # 预览构建结果
 > 由于使用 ES Module 与相对路径资源，请**通过 HTTP 访问**（`npm run preview` 或任意静态服务器）。
 > 直接以 `file://` 双击打开会被浏览器的模块跨域限制拦截，页面会提示改用静态服务器。
 
+### 使用 `npx serve` 时的注意事项
+
+`serve` 默认开启 `cleanUrls`，会把 `/booking.html?x=1` 以 **301** 重定向到 `/booking`，
+而该重定向**不携带查询串**，导致页面参数丢失。
+
+项目已在 `public/serve.json` 中关闭该行为，构建时会被复制到 `dist/`：
+
+```bash
+npx serve dist        # 直接以 .html 路径提供，参数不丢失
+```
+
+此外，站内所有带参数的链接都采用「query + hash 双写」（`layout.js` 的 `urlWithParams()`），
+接收页面在查询串缺失时回退读取 hash。因此即使换用其他会重定向的静态服务器，配置传递依然可用。
+
 ## 页面结构
 
 | 页面 | 路径 | 说明 |

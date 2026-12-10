@@ -1,7 +1,7 @@
 import '../style.css';
 import { getSeries, $, toast } from '../shared.js';
 import { applyTheme, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml, url } from '../layout.js';
+import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
 import { CITY_STORES, CITIES, FAQ } from '../site.js';
 
 const state = { city: CITIES[0] };
@@ -68,7 +68,7 @@ function renderStores() {
           <div class="row"><dt>坐标</dt><dd>${CITY_COORD[state.city] || '—'}</dd></div>
         </dl>
         <div class="store-actions">
-          <a class="btn btn-sm btn-primary" href="${url(`booking.html?city=${encodeURIComponent(state.city)}`)}" data-store="${escapeHtml(s.name)}">预约到店</a>
+          <a class="btn btn-sm btn-primary" href="${urlWithParams('booking.html', { city: state.city })}" data-store="${escapeHtml(s.name)}">预约到店</a>
           <button class="btn btn-sm btn-ghost" type="button" data-copy="${escapeHtml(s.mail)}">复制邮箱</button>
         </div>`;
       return card;

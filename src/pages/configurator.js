@@ -1,26 +1,45 @@
 import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $, randomCode } from '../shared.js';
 import { applyTheme, mountCar, toast, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml, url } from '../layout.js';
+import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
 
 const params = new URLSearchParams(location.search);
+/**
+ * hash 兜底参数：静态服务器可能把 /x.html?a=1 301 到 /x 并丢弃 query，
+ * 而 hash 会被保留，因此站内链接会把参数同时写进两处。
+ */
+const hashRaw = location.hash.replace(/^#/, '');
+const hashParams = new URLSearchParams(hashRaw);
+const param = (key) => params.get(key) ?? hashParams.get(key);
+
+/** 兼容旧式 #M3 形式的锚点（无 “=” 时视为车型 key） */
+const legacyHashModel = hashRaw && !hashRaw.includes('=') ? decodeURIComponent(hashRaw) : '';
 
 const state = {
-  seriesId: seriesFromUrl(),
-  modelKey: '',
-  palette: params.get('paint') || PALETTES[0].key,
-  wheel: params.get('wheel') || WHEELS[0].key,
+  seriesId: SERIES.some((s) => s.id === param('series')) ? param('series') : seriesFromUrl(),
+  modelKey: param('model') || legacyHashModel || '',
+  palette: param('paint') || PALETTES[0].key,
+  wheel: param('wheel') || WHEELS[0].key,
 };
 
 if (!PALETTES.some((p) => p.key === state.palette)) state.palette = PALETTES[0].key;
 if (!WHEELS.some((w) => w.key === state.wheel)) state.wheel = WHEELS[0].key;
 
 const cur = () => getSeries(state.seriesId);
-const modelOf = (series) => {
-  const byHash = location.hash.replace('#', '');
-  const want = state.modelKey || byHash;
-  return series.models.find((m) => m.key === want) || series.models[Math.min(1, series.models.length - 1)];
-};
+const modelOf = (series) =>
+  series.models.find((m) => m.key === state.modelKey) ||
+  series.models[Math.min(1, series.models.length - 1)];
+
+/** 把当前配置同步到地址栏（query 与 hash 双写，见 urlWithParams 注释） */
+function updateUrl(series, model) {
+  const qs = new URLSearchParams({
+    series: series.id,
+    model: model.key,
+    paint: state.palette,
+    wheel: state.wheel,
+  }).toString();
+  history.replaceState(null, '', `?${qs}#${qs}`);
+}
 
 const GUIDE = [
   { t: '纯色漆与金属漆', d: '纯色漆（如雪山白、多伦多红）色彩纯粹，补漆成本较低；金属漆在光照下呈现细腻的金属颗粒，二手交易时接受度更高，但需加价选装。' },
@@ -52,7 +71,6 @@ function initControls() {
       b.addEventListener('click', () => {
         state.seriesId = s.id;
         state.modelKey = '';
-        location.hash = '';
         applyTheme(getSeries(s.id));
         sync();
       });
@@ -98,7 +116,6 @@ function initControls() {
     state.wheel = WHEELS[0].key;
     state.seriesId = 'm';
     state.modelKey = '';
-    location.hash = '';
     applyTheme(getSeries('m'));
     sync();
     toast('已重置为默认配置');
@@ -130,7 +147,6 @@ function sync() {
       b.textContent = m.key;
       b.addEventListener('click', () => {
         state.modelKey = m.key;
-        history.replaceState(null, '', `?series=${series.id}#${m.key}`);
         sync();
       });
       return b;
@@ -165,9 +181,15 @@ function sync() {
     <div><span>轮毂</span><b>${wh.name} · ${wh.d}</b></div>
     <div class="summary-spec"><span>动力</span><b>${model.spec}</b></div>`;
 
-  $('#cfgBook').href = url(
-    `booking.html?series=${series.id}&model=${encodeURIComponent(model.key)}&paint=${state.palette}&wheel=${state.wheel}`
-  );
+  // 参数同时写进 query 与 hash（原因见 urlWithParams 注释）
+  $('#cfgBook').href = urlWithParams('booking.html', {
+    series: series.id,
+    model: model.key,
+    paint: state.palette,
+    wheel: state.wheel,
+  });
+
+  updateUrl(series, model);
 
   const svg = mountCar($('#cfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
   if (svg) svg.classList.add('car-enter');
@@ -190,8 +212,12 @@ function boot() {
   sync();
 
   window.addEventListener('hashchange', () => {
-    state.modelKey = location.hash.replace('#', '');
-    sync();
+    const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const next = hp.get('model');
+    if (next && next !== state.modelKey) {
+      state.modelKey = next;
+      sync();
+    }
   });
 
   initNav();

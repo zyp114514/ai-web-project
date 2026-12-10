@@ -1,20 +1,31 @@
 import '../style.css';
 import { SERIES, getSeries, $, pad, randomCode } from '../shared.js';
 import { applyTheme, mountCar, toast, initNav, initReveal, hideBoot, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml } from '../layout.js';
+import { mountChrome, crumbsHtml, urlWithParams } from '../layout.js';
 import { CITY_STORES, CITIES } from '../site.js';
 import { PALETTES, WHEELS } from '../data.js';
 
 const params = new URLSearchParams(location.search);
+/**
+ * hash 兜底参数。
+ * 部分静态服务器（如 serve 默认开启的 cleanUrls）会把 /booking.html?xxx
+ * 以 301 重定向到 /booking，重定向时查询串会被丢弃，而 hash 会被浏览器保留。
+ * 因此站内链接会同时把参数写进 hash，这里优先读 query，缺失时回退 hash。
+ */
+const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+const param = (key) => params.get(key) ?? hashParams.get(key);
 
 const SLOTS = ['09:30', '10:30', '11:30', '13:30', '14:30', '15:30', '16:30', '17:30'];
 
+/** 门店需要预留的准备时间：2 小时 */
+const LEAD_MS = 2 * 60 * 60 * 1000;
+
 const state = {
-  seriesId: SERIES.some((s) => s.id === params.get('series')) ? params.get('series') : SERIES[0].id,
-  modelKey: params.get('model') || '',
-  city: params.get('city') && CITIES.includes(params.get('city')) ? params.get('city') : CITIES[0],
-  paint: PALETTES.some((p) => p.key === params.get('paint')) ? params.get('paint') : PALETTES[0].key,
-  wheel: WHEELS.some((w) => w.key === params.get('wheel')) ? params.get('wheel') : WHEELS[0].key,
+  seriesId: SERIES.some((s) => s.id === param('series')) ? param('series') : SERIES[0].id,
+  modelKey: param('model') || '',
+  city: param('city') && CITIES.includes(param('city')) ? param('city') : CITIES[0],
+  paint: PALETTES.some((p) => p.key === param('paint')) ? param('paint') : PALETTES[0].key,
+  wheel: WHEELS.some((w) => w.key === param('wheel')) ? param('wheel') : WHEELS[0].key,
   plan: 'standard',
 };
 
@@ -23,6 +34,13 @@ const curModel = () => {
   const s = cur();
   return s.models.find((m) => m.key === state.modelKey) || s.models[Math.min(1, s.models.length - 1)];
 };
+
+/** 是否从配置器带配置过来（URL 含 paint 或 wheel 参数，query 或 hash 均可） */
+const HAS_CONFIG = Boolean(param('paint') || param('wheel'));
+
+/** 当前漆面与轮毂 */
+const curPaint = () => PALETTES.find((p) => p.key === state.paint) || PALETTES[0];
+const curWheel = () => WHEELS.find((w) => w.key === state.wheel) || WHEELS[0];
 
 /* ------------------------------------------------------------------ */
 /* 选项联动                                                            */
@@ -59,7 +77,37 @@ function fillDealers() {
 function fillSlots() {
   const sel = $('#fSlot');
   sel.replaceChildren(...SLOTS.map((t) => new Option(t, t)));
-  sel.value = '10:30';
+  applySlotAvailability();
+}
+
+/** 由「日期 + 时间段」合成 Date，无效时返回 null */
+function slotDateTime() {
+  const dateVal = $('#fDate')?.value;
+  const slot = $('#fSlot')?.value;
+  if (!dateVal || !slot) return null;
+  const dt = new Date(`${dateVal}T${slot}:00`);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+/**
+ * 按当前日期刷新可选时段：
+ * 距当前时间不足 2 小时的时段置灰，并自动选中第一个可用时段。
+ */
+function applySlotAvailability() {
+  const sel = $('#fSlot');
+  const dateInput = $('#fDate');
+  if (!sel || !dateInput) return;
+  const dateVal = dateInput.value;
+  const now = Date.now();
+  let firstOk = '';
+  [...sel.options].forEach((o) => {
+    const dt = new Date(`${dateVal}T${o.value}:00`);
+    const ok = !Number.isNaN(dt.getTime()) && dt.getTime() - now >= LEAD_MS;
+    o.disabled = !ok;
+    if (ok && !firstOk) firstOk = o.value;
+  });
+  const current = [...sel.options].find((o) => o.value === sel.value);
+  if (!current || current.disabled) sel.value = firstOk;
 }
 
 function defaultDate() {
@@ -95,6 +143,31 @@ function renderPreview() {
   const svg = mountCar($('#previewCar'), series, model, { palette: state.paint, wheel: state.wheel });
   if (svg) svg.classList.add('car-enter');
   $('#previewBadge').textContent = model.name;
+  renderConfigCard(series, model);
+}
+
+/** 展示从配置器带来的漆面与轮毂；无配置时整块隐藏 */
+function renderConfigCard(series, model) {
+  const card = $('#cfgCard');
+  if (!card) return;
+  card.hidden = !HAS_CONFIG;
+  if (!HAS_CONFIG) return;
+
+  const pal = curPaint();
+  const wh = curWheel();
+  $('#cfgModel').textContent = `${series.cn} · ${model.name}`;
+  $('#cfgPaint').textContent = `${pal.name} · ${pal.type}`;
+  $('#cfgWheel').textContent = `${wh.name} · ${wh.d}`;
+
+  const back = $('#cfgBack');
+  if (back) {
+    back.href = urlWithParams('configurator.html', {
+      series: series.id,
+      model: model.key,
+      paint: state.paint,
+      wheel: state.wheel,
+    });
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -148,7 +221,18 @@ const RULES = {
     if (d > max) return '最多可预约 3 个月内的日期';
     return '';
   },
-  fSlot: (v) => (!v ? '请选择时间段' : ''),
+  fSlot: (v) => {
+    if (!v) {
+      const options = [...($('#fSlot')?.options || [])];
+      return options.some((o) => !o.disabled) ? '请选择时间段' : '当日已无可约时段，请改选其他日期';
+    }
+    const dt = slotDateTime();
+    if (!dt) return '';
+    if (dt.getTime() - Date.now() < LEAD_MS) {
+      return '该时段距当前不足 2 小时，门店需提前准备，请改选更晚的时间';
+    }
+    return '';
+  },
   fAgree: (_, input) => (input.checked ? '' : '请先勾选同意'),
 };
 
@@ -219,8 +303,9 @@ function submit(e) {
   const dealer = $('#fDealer').value;
   const dateVal = $('#fDate').value;
   const slot = $('#fSlot').value;
-  const plan = state.plan;
   const cert = $('#fCert').value;
+  // 无驾驶证时仅为静态品鉴，不涉及试驾方案
+  const plan = cert === 'none' ? null : state.plan;
   const note = $('#fNote').value.trim();
 
   const series = cur();
@@ -236,13 +321,18 @@ function submit(e) {
   }
 
   const store = (CITY_STORES[city] || []).find((s) => s.name === dealer);
+  // 从配置器带来的漆面与轮毂，一并写入预约信息
+  const configLine = HAS_CONFIG
+    ? `配置：漆面 ${curPaint().name} · 轮毂 ${curWheel().name}<br />`
+    : '';
 
   result.innerHTML = `
     <b>预约已提交（演示）</b><br />
-    ${name}，您预约试驾的车型为 <b>${series.cn} · ${model.name}</b>。<br />
+    ${name}，您预约${plan ? '试驾' : '到店品鉴'}的车型为 <b>${series.cn} · ${model.name}</b>。<br />
+    ${configLine}
     时间：${when}<br />
     门店：${city} · ${dealer}${store ? `（${store.addr}）` : ''}<br />
-    方案：${PLAN_TEXT[plan]}<br />
+    方案：${plan ? PLAN_TEXT[plan] : '静态品鉴（不含试驾）'}<br />
     联系方式：手机 ${maskPhone(phone)} · 邮箱 ${maskEmail(email)}<br />
     确认函已“发送”至 ${email}（演示环境不会实际发出邮件）。<br />
     预约编号：<b>${code}</b>
@@ -252,7 +342,13 @@ function submit(e) {
   result.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   // 提交后写入地址栏，便于分享（纯前端，不存储）
-  history.replaceState(null, '', `booking.html?series=${series.id}&model=${encodeURIComponent(model.key)}&city=${encodeURIComponent(city)}`);
+  // query 与 hash 同时写入：遇到会丢弃 query 的静态服务器时，hash 仍可保留配置
+  const after = new URLSearchParams({ series: series.id, model: model.key, city });
+  if (HAS_CONFIG) {
+    after.set('paint', state.paint);
+    after.set('wheel', state.wheel);
+  }
+  history.replaceState(null, '', `booking.html?${after.toString()}#${after.toString()}`);
 
   // 演示：清空联系方式，保留车型与门店
   $('#fPhone').value = '';
@@ -267,6 +363,13 @@ function submit(e) {
 /* ------------------------------------------------------------------ */
 /* 初始化                                                             */
 /* ------------------------------------------------------------------ */
+
+/** 无驾驶证时隐藏试驾方案与其说明 */
+function syncCert() {
+  const none = $('#fCert')?.value === 'none';
+  const field = $('#planField');
+  if (field) field.hidden = none;
+}
 
 function initPlan() {
   const hints = {
@@ -310,11 +413,12 @@ function boot() {
   fillSeries();
   fillModels();
   fillCities();
-  fillSlots();
   setDateBounds();
+  fillSlots();
   renderPreview();
   initPlan();
   initStepsMini();
+  syncCert();
 
   // 联动
   $('#fSeries').addEventListener('change', (e) => {
@@ -333,6 +437,15 @@ function boot() {
     fillDealers();
     validate('fDealer');
   });
+
+  // 换日期后重新计算哪些时段仍可预约
+  $('#fDate').addEventListener('change', () => {
+    applySlotAvailability();
+    validate('fSlot');
+  });
+
+  // 无驾驶证时不显示试驾方案
+  $('#fCert').addEventListener('change', syncCert);
 
   // 联动校验
   Object.keys(RULES).forEach((id) => {
