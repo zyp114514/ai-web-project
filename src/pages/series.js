@@ -4,12 +4,12 @@ import { applyTheme, mountCar, initNav, initReveal, hideBoot, seriesFromUrl, sta
 import { mountChrome, crumbsHtml, seriesHref } from '../layout.js';
 
 const CHOSER = [
-  { t: '想要驾驶乐趣', d: 'M 系列是答案。后驱、直六、赛道调校，代价是舒适性做了让步。', series: 'm' },
-  { t: '在意用车成本与科技感', d: 'i 系列是答案。纯电、低噪音、智能座舱，适合城市与固定通勤。', series: 'i' },
-  { t: '常跑长途、家里人多', d: 'X 系列是答案。更高坐姿、更强通过性，X7 还能带你一家七口。', series: 'x' },
-  { t: '稳妥、经典、不张扬', d: '3 / 5 / 7 系是答案。最纯粹的后驱轿车比例，长期保值也更好。', series: 'classic' },
-  { t: '想要一点自我', d: 'Z 系列是答案。敞篷、双座，不为了实用，只为了那口气。', series: 'z' },
-  { t: '低调但要与众不同', d: 'Alpina 是答案。手工调校、限量生产，懂的人一眼就懂。', series: 'alpine' },
+  { t: '注重驾驶乐趣', d: 'M 系列为首选。后轮驱动、直列六缸与赛道化调校，其代价是舒适性有所让步。', series: 'm' },
+  { t: '关注用车成本与科技配置', d: 'i 系列为首选。纯电驱动、低噪音与智能座舱，适合城市通勤及固定路线。', series: 'i' },
+  { t: '长途出行频繁、家庭成员较多', d: 'X 系列为首选。坐姿更高、通过性更强，X7 可提供七个座位。', series: 'x' },
+  { t: '倾向稳妥、经典而不张扬', d: '3 / 5 / 7 系为首选。后驱轿车的比例最为纯粹，长期保值表现亦较优。', series: 'classic' },
+  { t: '偏好个性化的驾驶体验', d: 'Z 系列为首选。双座敞篷布局，以驾驶感受而非实用性为取向。', series: 'z' },
+  { t: '追求低调的独特性', d: 'Alpina 为首选。手工调校、限量生产，辨识度高而外观克制。', series: 'alpine' },
 ];
 
 function renderSeriesCards() {

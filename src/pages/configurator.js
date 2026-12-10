@@ -1,7 +1,7 @@
 import '../style.css';
 import { SERIES, getSeries, PALETTES, WHEELS, $, randomCode } from '../shared.js';
 import { applyTheme, mountCar, toast, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml } from '../layout.js';
+import { mountChrome, crumbsHtml, url } from '../layout.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -23,10 +23,10 @@ const modelOf = (series) => {
 };
 
 const GUIDE = [
-  { t: '纯色 vs 金属漆', d: '纯色（如雪山白、多伦多红）颜色纯粹，补漆成本低；金属漆在阳光下有细闪，转手时更受欢迎，但要加价选装。' },
-  { t: '哑光漆要慎选', d: '冰霜银这类哑光漆很有存在感，但只能手洗、不能打蜡、补漆难度高。适合有固定车库的人。' },
-  { t: '深色显小、浅色显大', d: '同一台车，深色（蓝宝石黑、德拉维特灰）会显得更紧凑、更有力量；浅色会让车身轮廓更舒展。' },
-  { t: '轮毂影响的不只是颜值', d: '大尺寸轮毂视觉更运动，但胎壁更薄、过滤碎振的能力更差。日常通勤建议 18–19 英寸，追求姿态再上 20 英寸。' },
+  { t: '纯色漆与金属漆', d: '纯色漆（如雪山白、多伦多红）色彩纯粹，补漆成本较低；金属漆在光照下呈现细腻的金属颗粒，二手交易时接受度更高，但需加价选装。' },
+  { t: '哑光漆需谨慎选择', d: '冰霜银一类哑光漆具有较强辨识度，但只能手工清洗、不可打蜡，且补漆难度较高，更适合具备固定车库条件的使用者。' },
+  { t: '深色与浅色的视觉差异', d: '同一车型采用深色漆（蓝宝石黑、德拉维特灰）时，视觉上更为紧凑、更具力量感；浅色漆则使车身轮廓显得更为舒展。' },
+  { t: '轮毂尺寸的实际影响', d: '大尺寸轮毂视觉上更具运动感，但胎壁更薄，对细碎振动的过滤能力相应下降。日常通勤建议选择 18–19 英寸，若以姿态为优先，可考虑 20 英寸。' },
 ];
 
 /* ---------- 渲染 ---------- */
@@ -165,8 +165,9 @@ function sync() {
     <div><span>轮毂</span><b>${wh.name} · ${wh.d}</b></div>
     <div class="summary-spec"><span>动力</span><b>${model.spec}</b></div>`;
 
-  $('#cfgBook').href =
-    `booking.html?series=${series.id}&model=${encodeURIComponent(model.key)}&paint=${state.palette}&wheel=${state.wheel}`;
+  $('#cfgBook').href = url(
+    `booking.html?series=${series.id}&model=${encodeURIComponent(model.key)}&paint=${state.palette}&wheel=${state.wheel}`
+  );
 
   const svg = mountCar($('#cfgCar'), series, model, { palette: state.palette, wheel: state.wheel });
   if (svg) svg.classList.add('car-enter');

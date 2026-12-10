@@ -1281,6 +1281,18 @@ html[data-series='classic'] .car-enter {
   background: color-mix(in srgb, var(--bg) 45%, transparent);
 }
 
+/* 主视觉位放了实拍图时，取消 760px 限宽，让图片铺满舞台 */
+.cfg-car:has(> .car-photo) {
+  max-width: 100%;
+}
+
+/* 同时限制高度，避免 16:9 大图把首屏撑得过长 */
+.cfg-stage .car-photo {
+  max-height: 520px;
+  object-fit: cover;
+  object-position: center;
+}
+
 .ms-visual .car-photo {
   max-height: 360px;
   object-fit: cover;

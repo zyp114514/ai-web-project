@@ -19,7 +19,7 @@ npm run preview  # 预览构建结果
 
 ## 用图生模型生成车辆图片（可选）
 
-站点默认使用**纯 SVG 车模，零图片依赖**。如果你接入了图生模型（本项目按火山方舟 Seedream 的接口写好），可以生成真实感的车辆图片：页面会**自动优先使用图片**，某一台车没有对应图片时自动回退到 SVG，图片加载失败也会回退，不会出现破图。
+站点默认使用**纯 SVG 车模，零图片依赖**。若已接入图生模型（本项目按火山方舟 Seedream 接口编写），可生成写实风格的车辆图片：页面将**优先使用图片**，某一车型无对应图片时自动回退至 SVG，图片加载失败亦会回退，不会出现破图。
 
 **1. 设置密钥**（只通过环境变量传入，不写进仓库；`.env` 已被忽略）
 
@@ -31,7 +31,7 @@ $env:ARK_API_KEY = "你的火山方舟 API Key"
 export ARK_API_KEY="你的火山方舟 API Key"
 ```
 
-**2. 先看会生成什么**（不需要密钥也能跑，用来确认提示词与数量）
+**2. 预览生成计划**（无需密钥即可执行，用于确认提示词与生成数量）
 
 ```bash
 npm run images:dry
@@ -42,7 +42,7 @@ npm run images:dry
 ```bash
 npm run images                        # 全部车型 + 每系列一张主视觉
 npm run images -- --series=m,x        # 只生成指定系列
-npm run images -- --only-hero         # 只生成主视觉（最省额度）
+npm run images -- --only-hero         # 仅生成主视觉（调用量最小）
 npm run images -- --force             # 覆盖已有文件
 ```
 
@@ -56,9 +56,24 @@ npm run build
 
 **关于提示词**：`scripts/gen-images.mjs` 里有两张表——`MOOD`（每个系列的视觉基调）和 `BODY_PHRASE`（六种车身的描述），并按车漆色生成中文颜色名。提示词刻意要求**不出现真实品牌标志与文字**，因为图生模型画车标经常画歪、出现乱码。想调整风格直接改这两张表即可。
 
-**成本提醒**：默认大约 24 张（6 系列的全部车型 + 6 张主视觉）。建议先用 `--only-hero` 或 `--series=` 试水。
+**成本提示**：默认约 24 张（6 个系列的全部车型及 6 张主视觉）。建议先以 `--only-hero` 或 `--series=` 小范围试用。
 
-**模型 ID**：以你账号实际开通的为准（控制台「模型广场 / 开通管理」可查），可用 `SEEDREAM_MODEL` 环境变量覆盖脚本里的默认值。
+**模型 ID**：以账号实际开通的模型为准（控制台「模型广场 / 开通管理」可查），可用 `SEEDREAM_MODEL` 环境变量覆盖脚本中的默认值。
+
+### 方案 B：用本机 ComfyUI 生成（已实测）
+
+若本地已运行 ComfyUI，可直接用其出图，不产生额外调用费用：
+
+```powershell
+& scripts\comfy-gen.ps1 -Seed 20261210 -Steps 30 -OutFile m__hero.png
+```
+
+脚本会用 Qwen-Image 2.1 + Qwen3-VL 编码器搭一条最小文生图工作流，出图存到 `comfy-output/`。
+把图复制到 `src/assets/pictures/` 并按 `<系列id>__<车型key>.png` 命名，重新 `npm run build` 即可。
+
+> 沙箱环境里必须用 `& <脚本>` 在当前会话执行；`pwsh -File xxx.ps1` 会因为无法创建子进程被拒绝。
+
+提示词、负向提示词、采样参数和迭代记录见 [`docs/comfyui-notes.md`](docs/comfyui-notes.md)。
 
 ## 页面结构
 
@@ -117,26 +132,35 @@ series/m.html        （系列页自带主题）
 ├── booking.html
 ├── heritage.html
 ├── dealers.html
-├── series/                 6 个系列详情页
+├── series/                 6 个系列详情页（在子目录，<html data-base="../">）
 ├── templates/              生成系列页的模板（不参与构建）
-├── scripts/gen-series.mjs  从模板批量生成系列页
+├── docs/                   出图记录等文档
+├── scripts/
+│   ├── gen-series.mjs      从模板批量生成系列页
+│   ├── check-links.mjs     链接自检（npm run check:links）
+│   ├── gen-images.mjs      Seedream 出图
+│   └── comfy-gen.ps1       本地 ComfyUI 出图
 ├── vite.config.js          多入口配置 + 自动扫描 html
 └── src/
     ├── pages/              各页面入口脚本
-    │   ├── home.js
-    │   ├── series.js
-    │   ├── series-detail.js
-    │   ├── configurator.js
-    │   ├── booking.js
-    │   ├── heritage.js
-    │   └── dealers.js
     ├── shared.js           共用：主题、车模、导航、toast
-    ├── layout.js           共用：导航与页脚 HTML、面包屑
+    ├── layout.js           共用：导航与页脚 HTML、面包屑、站点根前缀 url()
+    ├── pictures.js         生成图片的自动索引与回退
     ├── data.js             六大系列数据与主题定义
     ├── site.js             门店、FAQ、技术点、购车流程
     ├── car.js              SVG 车身渲染引擎
     └── style.css           主题化样式（共用）
 ```
+
+### 关于相对路径
+
+站点用相对路径以便部署到任意子目录，所以**页面所在的层级决定了链接前缀**：
+
+- 根目录页面：`<html data-base="./">`（默认值，可省略）
+- `series/` 下的页面：`<html lang="zh-CN" data-base="../">`
+
+`layout.js` 的 `url()` 会读取 `data-base` 再拼接链接；新增子目录页面时记得加上这个属性，
+否则导航将返回 404。修改后可运行 `npm run check:links` 进行自检。
 
 ## 技术说明
 

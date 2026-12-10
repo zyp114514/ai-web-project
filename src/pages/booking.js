@@ -111,8 +111,8 @@ const DISPOSABLE = ['mailinator.com', 'tempmail.com', 'guerrillamail.com', '10mi
 const RULES = {
   fName: (v) => {
     const s = v.trim();
-    if (!s) return '请填写您的称呼';
-    if (!NAME_RE.test(s)) return '称呼需为 2–20 个中文、英文或空格';
+    if (!s) return '请填写姓名';
+    if (!NAME_RE.test(s)) return '姓名需为 2–20 个中英文字符及空格';
     return '';
   },
   fPhone: (v) => {
@@ -126,7 +126,7 @@ const RULES = {
     const s = v.trim();
     if (!s) return '请填写邮箱';
     if (s.length > 254) return '邮箱地址过长';
-    if (!EMAIL_RE.test(s)) return '邮箱格式不正确，例如 name@example.com';
+    if (!EMAIL_RE.test(s)) return '邮箱格式不正确，示例：name@example.com';
     const domain = s.split('@')[1].toLowerCase();
     if (DISPOSABLE.includes(domain)) return '请使用常用邮箱，暂不支持临时邮箱';
     return '';
@@ -206,7 +206,7 @@ function submit(e) {
   }
 
   if (!ok) {
-    result.innerHTML = '还有几项没填好，请检查标红的字段后重新提交。';
+    result.innerHTML = '仍有若干项未填写完整，请检查标红的字段后重新提交。';
     firstBad?.focus();
     firstBad?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
@@ -231,7 +231,7 @@ function submit(e) {
 
   // 赛道体验日需要有效驾照
   if (plan === 'track' && cert !== 'valid') {
-    result.innerHTML = `<b>赛道体验日暂无法预约。</b><br />该方案需要持有效驾照，且由门店顾问提前评估。已为你保留车型与时间，可改选“标准试驾”。`;
+    result.innerHTML = `<b>赛道体验日暂无法预约。</b><br />该方案需持有效驾驶证，并由门店顾问提前评估。车型与时间已为您保留，可改选“标准试驾”。`;
     return;
   }
 
@@ -239,12 +239,12 @@ function submit(e) {
 
   result.innerHTML = `
     <b>预约已提交（演示）</b><br />
-    ${name}，你想试驾的是 <b>${series.cn} · ${model.name}</b>。<br />
+    ${name}，您预约试驾的车型为 <b>${series.cn} · ${model.name}</b>。<br />
     时间：${when}<br />
     门店：${city} · ${dealer}${store ? `（${store.addr}）` : ''}<br />
     方案：${PLAN_TEXT[plan]}<br />
     联系方式：手机 ${maskPhone(phone)} · 邮箱 ${maskEmail(email)}<br />
-    确认函已“发送”至 ${email}（演示不会真的发出邮件）。<br />
+    确认函已“发送”至 ${email}（演示环境不会实际发出邮件）。<br />
     预约编号：<b>${code}</b>
     ${note ? `<br />备注：${note.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}` : ''}
   `;
@@ -271,8 +271,8 @@ function submit(e) {
 function initPlan() {
   const hints = {
     standard: '到店后由顾问讲解车辆并陪同试驾，全程约 45 分钟。',
-    extended: '包含城市道路与高架路段，可体验能耗与补能流程，需提前一天预约。',
-    track: '需持有效驾照并通过门店评估，定期举办，名额有限。',
+    extended: '含城市道路与高架路段，可体验能耗表现与补能流程，需提前一天预约。',
+    track: '需持有效驾驶证并通过门店评估，定期举办，名额有限。',
   };
   document.querySelectorAll('#fPlan input[name="plan"]').forEach((r) =>
     r.addEventListener('change', () => {
@@ -288,9 +288,9 @@ function initPlan() {
 
 function initStepsMini() {
   $('#stepsMini').innerHTML = [
-    { n: '01', t: '提交信息', d: '手机号 + 邮箱双通道，任一有误都会即时提示。' },
-    { n: '02', t: '顾问确认', d: '24 小时内电话确认时间，邮箱发送确认函。' },
-    { n: '03', t: '到店试驾', d: '带好驾照，提前 10 分钟到店签到。' },
+    { n: '01', t: '提交信息', d: '手机号与邮箱双重校验，任一有误即行提示。' },
+    { n: '02', t: '顾问确认', d: '24 小时内电话确认时间，并通过邮箱发送确认函。' },
+    { n: '03', t: '到店试驾', d: '请携带驾驶证，并于约定时间前 10 分钟到店签到。' },
   ]
     .map((s) => `<div class="point"><h4>${s.n} · ${s.t}</h4><p>${s.d}</p></div>`)
     .join('');

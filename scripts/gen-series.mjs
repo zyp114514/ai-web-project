@@ -16,7 +16,8 @@ const pages = [
 
 for (const p of pages) {
   let html = tpl
-    .replace('<html lang="zh-CN">', `<html lang="zh-CN" data-series="${p.id}">`)
+    // 系列页在 series/ 子目录里，链接需要用 ../ 指回站点根
+    .replace('<html lang="zh-CN" data-base="../">', `<html lang="zh-CN" data-base="../" data-series="${p.id}">`)
     .replace('<meta name="theme-color" content="#08080a" />', `<meta name="theme-color" content="${p.theme}" />`)
     .replace('<title>系列详情 · BMW 系列体验馆</title>', `<title>${p.cn} · BMW 系列体验馆</title>`)
     .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta name="description" content="${p.desc}" />`)

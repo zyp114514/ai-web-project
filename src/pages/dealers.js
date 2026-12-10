@@ -1,7 +1,7 @@
 import '../style.css';
 import { getSeries, $, toast } from '../shared.js';
 import { applyTheme, initNav, initReveal, hideBoot, seriesFromUrl, stampYear } from '../shared.js';
-import { mountChrome, crumbsHtml } from '../layout.js';
+import { mountChrome, crumbsHtml, url } from '../layout.js';
 import { CITY_STORES, CITIES, FAQ } from '../site.js';
 
 const state = { city: CITIES[0] };
@@ -22,10 +22,10 @@ const CITY_COORD = {
 };
 
 const SERVICE = [
-  { n: '01', t: '签到与讲解', d: '出示驾驶证核验，顾问介绍车辆配置与试驾路线。' },
-  { n: '02', t: '静态体验', d: '座舱、空间、行李厢与车机系统，按你的关注点重点演示。' },
-  { n: '03', t: '动态试驾', d: '顾问陪同试驾，包含城市道路与起步、变道、刹车等科目。' },
-  { n: '04', t: '方案沟通', d: '如需进一步了解金融、置换与交付周期，可当场沟通。' },
+  { n: '01', t: '签到与讲解', d: '出示驾驶证完成核验，顾问介绍车辆配置与试驾路线。' },
+  { n: '02', t: '静态体验', d: '围绕座舱布局、空间表现、行李厢容积与车机系统，按客户关注重点进行演示。' },
+  { n: '03', t: '动态试驾', d: '顾问陪同试驾，包含城市道路及起步、变道、制动等项目。' },
+  { n: '04', t: '方案沟通', d: '如需进一步了解金融方案、置换政策与交付周期，可当场沟通。' },
 ];
 
 function renderChips() {
@@ -68,7 +68,7 @@ function renderStores() {
           <div class="row"><dt>坐标</dt><dd>${CITY_COORD[state.city] || '—'}</dd></div>
         </dl>
         <div class="store-actions">
-          <a class="btn btn-sm btn-primary" href="booking.html?city=${encodeURIComponent(state.city)}" data-store="${escapeHtml(s.name)}">预约到店</a>
+          <a class="btn btn-sm btn-primary" href="${url(`booking.html?city=${encodeURIComponent(state.city)}`)}" data-store="${escapeHtml(s.name)}">预约到店</a>
           <button class="btn btn-sm btn-ghost" type="button" data-copy="${escapeHtml(s.mail)}">复制邮箱</button>
         </div>`;
       return card;

@@ -21,9 +21,9 @@
         <div class="wrap">
           <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
           <p class="eyebrow">Booking · 预约试驾</p>
-          <h1>坐进去，才算数</h1>
+          <h1>坐进车内，方见真章</h1>
           <p class="lead">
-            网页能给你看车，但给不了你握着方向盘那一刻的诚实。填写手机号与邮箱，我们会在 24 小时内与你确认到店时间。
+            网页可呈现车辆的外观与参数，却无法替代握住方向盘时的真实感受。请填写手机号与邮箱，门店顾问将于 24 小时内与您确认到店时间。
           </p>
         </div>
       </header>
@@ -33,8 +33,8 @@
           <form class="form form-card" id="booking" novalidate>
             <div class="form-row">
               <div class="field">
-                <label for="fName">称呼 <span class="req">*</span></label>
-                <input id="fName" name="name" type="text" autocomplete="name" placeholder="怎么称呼您" required />
+                <label for="fName">姓名 <span class="req">*</span></label>
+                <input id="fName" name="name" type="text" autocomplete="name" placeholder="请输入姓名" required />
                 <p class="err" data-for="fName"></p>
               </div>
               <div class="field">
@@ -107,22 +107,22 @@
             <div class="field">
               <label for="fCert">驾驶证状态</label>
               <select id="fCert">
-                <option value="valid">持有效驾照，且满一年</option>
-                <option value="newless">驾照未满一年</option>
-                <option value="none">暂无驾照，仅静态品鉴</option>
+                <option value="valid">持有效驾驶证，且持证满一年</option>
+                <option value="newless">持证未满一年</option>
+                <option value="none">暂无驾驶证，仅进行静态品鉴</option>
               </select>
               <p class="err" data-for="fCert"></p>
             </div>
 
             <div class="field">
               <label for="fNote">备注（选填）</label>
-              <textarea id="fNote" maxlength="200" placeholder="例如：想重点体验后排舒适性 / 希望顺带看金融方案"></textarea>
+              <textarea id="fNote" maxlength="200" placeholder="例如：希望重点体验后排舒适性，或了解金融方案"></textarea>
               <p class="hint"><span id="noteCount">0</span>/200</p>
             </div>
 
             <label class="agree">
               <input id="fAgree" type="checkbox" />
-              <span>我同意门店通过手机号与邮箱与我联系；我已阅读隐私说明（本页为演示，数据不会上传）。</span>
+              <span>本人同意门店通过手机号与邮箱取得联系；已阅读隐私说明（本页为演示，数据不会上传）。</span>
             </label>
             <p class="err" data-for="fAgree"></p>
 

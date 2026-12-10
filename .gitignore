@@ -2,5 +2,6 @@ node_modules/
 .preview/
 .drafts/
 dist/
+comfy-output/
 .env
 .DS_Store
