@@ -5,3 +5,6 @@ dist/
 comfy-output/
 .DS_Store
 nginx/
+caddy/
+.workbuddy/
+.pptbuild/

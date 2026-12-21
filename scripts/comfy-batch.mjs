@@ -43,6 +43,10 @@ const LIMIT = Number(valueOf('limit') || 0);
 const FORCE = has('force');
 const STEPS = Number(valueOf('steps') || 14);
 const SERVER = (valueOf('server') || 'http://127.0.0.1:8188').replace(/\/$/, '');
+/** 只处理某个漆面（如 --paint=sapphire） */
+const PAINT = valueOf('paint');
+/** 把结果写到指定路径而不是素材目录（用于先出样张确认） */
+const OUT_PATH = valueOf('out');
 const [W, H] = (valueOf('size') || '640x384').split('x').map(Number);
 
 const OUT_DIR = path.resolve('src/assets/pictures');
@@ -75,13 +79,22 @@ const BODY_34 = {
 
 const PAINT_EN = {
   alpine: 'alpine white pearl',
-  sapphire: 'sapphire black metallic',
+  // 蓝宝石黑：以碳黑为主，但在高光与棱线处带可见的深藏蓝
+  sapphire:
+    'deep midnight blue-black metallic, black paint with a noticeable dark navy undertone, ' +
+    'very dark and low saturation but clearly blue-tinted in the highlights and along body lines, ' +
+    'glossy black clearcoat',
   portimao: 'portimao blue metallic',
   isle: 'isle of man green metallic',
   toronto: 'toronto red solid',
   brooklyn: 'brooklyn grey metallic',
   frozen: 'frozen silver matte',
   dravit: 'dravit grey metallic',
+};
+
+/** 个别漆面需要额外的负向词，避免偏色 */
+const PAINT_NEG = {
+  sapphire: 'bright blue paint, medium blue bodywork, royal blue, saturated blue, cyan tint, purple hue',
 };
 
 const MOOD = {
@@ -212,12 +225,13 @@ if (KIND === 'body') {
         jobs.push({
           file: `body__${series.id}__${model.key}__${pal.key}.png`,
           prompt: bodyPrompt(series, model, pal),
-          negative: NEG_SIDE,
+          negative: PAINT_NEG[pal.key] ? `${NEG_SIDE}, ${PAINT_NEG[pal.key]}` : NEG_SIDE,
           seed: seedOf(`${series.id}:${model.key}`),
           alpha: false,
           flatBg: STUDIO_GRAY,
           steps: 22,
           size: [768, 448],
+          paint: pal.key,
           modelId: `${series.id}:${model.key}`,
           label: `${series.cn} ${model.key} ${pal.name}`,
         });
@@ -243,10 +257,11 @@ if (KIND === 'body') {
       jobs.push({
         file: `${series.id}__${model.key}.png`,
         prompt: modelPrompt(series, model, pal),
-        negative: NEG_34,
+        negative: PAINT_NEG[pal.key] ? `${NEG_34}, ${PAINT_NEG[pal.key]}` : NEG_34,
         seed: seedOf(`${series.id}:${model.key}:model`),
         alpha: false,
         steps: 30,
+        paint: pal.key,
         label: `${series.cn} ${model.key}`,
       });
     }
@@ -262,13 +277,16 @@ if (KIND === 'body') {
         'cinematic wide shot, low camera angle, generous empty space on both sides,',
         'photorealistic, crisp paint reflections, physically accurate lighting, high dynamic range.',
       ].join(' '),
-      negative: `${NEG_34}, cartoon, cgi, plastic look, overexposed, distorted proportions`,
+      negative: `${NEG_34}, cartoon, cgi, plastic look, overexposed, distorted proportions${
+        PAINT_NEG[pal.key] ? `, ${PAINT_NEG[pal.key]}` : ''
+      }`,
       seed: seedOf(`${series.id}:hero`),
       alpha: false,
       wide: true,
       steps: 44,
       cfg: 4.2,
       hd: true,
+      paint: pal.key,
       label: `${series.cn} 主视觉`,
     });
   }
@@ -290,7 +308,12 @@ if (KIND === 'body') {
   process.exit(1);
 }
 
-const pending = jobs.filter((j) => FORCE || !fs.existsSync(path.join(OUT_DIR, j.file)));
+const selected = PAINT ? jobs.filter((j) => j.paint === PAINT) : jobs;
+if (PAINT && !selected.length) {
+  console.error(`没有漆面为 ${PAINT} 的任务`);
+  process.exit(1);
+}
+const pending = selected.filter((j) => FORCE || !fs.existsSync(path.join(OUT_DIR, j.file)));
 const queue = LIMIT ? pending.slice(0, LIMIT) : pending;
 
 /* ------------------------------------------------------------------ */
@@ -436,6 +459,16 @@ for (let i = 0; i < queue.length; i++) {
   process.stdout.write(`[${i + 1}/${queue.length}] ${job.label} … `);
   try {
     const { buf, wheels, size } = await generate(job);
+
+    // 样张模式：只写到指定路径，不动素材目录与坐标
+    if (OUT_PATH) {
+      fs.writeFileSync(OUT_PATH, buf);
+      ok++;
+      const sec = ((Date.now() - started) / 1000).toFixed(1);
+      console.log(`${(buf.length / 1024).toFixed(0)} KB / ${sec}s → ${OUT_PATH}`);
+      continue;
+    }
+
     fs.writeFileSync(path.join(OUT_DIR, job.file), buf);
 
     if (wheels && job.modelId) {
