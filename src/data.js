@@ -275,7 +275,7 @@ export const SERIES = [
       uiFont: "'Segoe UI', 'Microsoft YaHei', sans-serif",
       textFont: "'Segoe UI', 'Microsoft YaHei', sans-serif",
       display: '200',
-      radius: '999px',
+      radius: '20px',
       skew: '0deg',
       speed: '.9s',
       aura1: 'rgba(242,143,168,.22)',
